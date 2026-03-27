@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { ManageKeysModal } from './ManageKeysModal';
 import navIcon from '../assets/nav-icon.svg';
 
 export function Navbar() {
   const { isAuthenticated, displayName, email, isOrgAdmin, logout } = useAuth();
   const [adminOpen, setAdminOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
+  const [keysModalOpen, setKeysModalOpen] = useState(false);
   const adminRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
 
@@ -31,6 +33,7 @@ export function Navbar() {
     }`;
 
   return (
+    <>
     <nav className="bg-gray-900 shadow-lg">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
@@ -138,7 +141,7 @@ export function Navbar() {
                   <button
                     onClick={() => {
                       setUserOpen(false);
-                      // TODO: open key management modal
+                      setKeysModalOpen(true);
                     }}
                     className="block w-full px-4 py-2 text-left text-sm text-gray-300 hover:bg-gray-700 hover:text-white"
                   >
@@ -161,5 +164,7 @@ export function Navbar() {
         </div>
       </div>
     </nav>
+    <ManageKeysModal open={keysModalOpen} onClose={() => setKeysModalOpen(false)} />
+    </>
   );
 }

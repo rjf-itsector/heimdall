@@ -15,6 +15,11 @@ public class VaultMemberRepository(HeimdallDbContext context) : RepositoryBase<V
             .Where(m => m.VaultId == vaultId)
             .ToListAsync(ct);
 
+    public Task<List<VaultMember>> GetByUserIdAsync(Guid userId, CancellationToken ct = default)
+        => Context.VaultMembers
+            .Where(m => m.UserId == userId)
+            .ToListAsync(ct);
+
     public Task RemoveAsync(VaultMember member, CancellationToken ct = default)
     {
         Context.VaultMembers.Remove(member);

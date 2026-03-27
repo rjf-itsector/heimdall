@@ -89,6 +89,19 @@ Each task is checked off here as it completes. Use this section to resume implem
 - [x] 10.6 Frontend: `VaultMembersPage` — edit member role (Owner-only action)
 - [x] 10.7 Frontend tests for new member management features
 
+### Phase 11 — Key Pair Lifecycle Management (Export / Import / Regenerate)
+- [x] 11.1 Backend: `VaultMember.UpdateWrappedVek()` domain method
+- [x] 11.2 Backend: `IVaultMemberRepository.GetByUserIdAsync()` + EF implementation
+- [x] 11.3 Backend: `GET /api/users/me/keys/wrapped-veks` — returns all user WVEKs across vaults
+- [x] 11.4 Backend: `POST /api/users/me/keys/rotate` — atomically deactivate old keys, register new key, update all WVEKs
+- [x] 11.5 Backend: `RotateKeyRequest` model
+- [x] 11.6 Frontend: `CryptoService.exportKeyPair()` — exports RSA key pair as base64 SPKI + PKCS8
+- [x] 11.7 Frontend: `CryptoService.importKeyPair()` — imports RSA key pair from base64 SPKI + PKCS8
+- [x] 11.8 Frontend: `UserKeyService.getAllWrappedVeks()`, `rotateKey()`, `reWrapAllVeks()` — orchestrates full VEK re-wrapping cycle
+- [x] 11.9 Frontend: `ManageKeysModal` component — 3-tab modal (Export, Import, Regenerate)
+- [x] 11.10 Frontend: Navbar wiring — "Manage Keys" button opens `ManageKeysModal`
+- [ ] 11.11 Backend + frontend tests for key rotation flow
+
 ---
 
 ## Development Methodology

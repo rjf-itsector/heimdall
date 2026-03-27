@@ -25,7 +25,7 @@ export class CryptoService {
         publicExponent: new Uint8Array([1, 0, 1]),
         hash: 'SHA-256',
       },
-      false,
+      true,
       ['wrapKey', 'unwrapKey'],
     );
 
@@ -159,5 +159,48 @@ export class CryptoService {
     combined.set(tagBytes, ciphertextBytes.length);
 
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv }, vek, combined);
+  }
+
+  /**
+   * Exports an RSA key pair as a JSON object containing base64-encoded SPKI (public) and PKCS8 (private).
+   */
+  static async exportKeyPair(
+    publicKey: CryptoKey,
+    privateKey: CryptoKey,
+  ): Promise<{ publicKeySpki: string; privateKeyPkcs8: string }> {
+    const spkiBuf = await crypto.subtle.exportKey('spki', publicKey);
+    const pkcs8Buf = await crypto.subtle.exportKey('pkcs8', privateKey);
+    return {
+      publicKeySpki: btoa(String.fromCharCode(...new Uint8Array(spkiBuf))),
+      privateKeyPkcs8: btoa(String.fromCharCode(...new Uint8Array(pkcs8Buf))),
+    };
+  }
+
+  /**
+   * Imports an RSA key pair from base64-encoded SPKI (public) and PKCS8 (private).
+   */
+  static async importKeyPair(
+    publicKeySpki: string,
+    privateKeyPkcs8: string,
+  ): Promise<{ publicKeySpki: string; publicKey: CryptoKey; privateKey: CryptoKey }> {
+    const spkiBytes = Uint8Array.from(atob(publicKeySpki), (c) => c.charCodeAt(0));
+    const pkcs8Bytes = Uint8Array.from(atob(privateKeyPkcs8), (c) => c.charCodeAt(0));
+
+    const publicKey = await crypto.subtle.importKey(
+      'spki',
+      spkiBytes,
+      { name: 'RSA-OAEP', hash: 'SHA-256' },
+      true,
+      ['wrapKey'],
+    );
+    const privateKey = await crypto.subtle.importKey(
+      'pkcs8',
+      pkcs8Bytes,
+      { name: 'RSA-OAEP', hash: 'SHA-256' },
+      true,
+      ['unwrapKey'],
+    );
+
+    return { publicKeySpki, publicKey, privateKey };
   }
 }

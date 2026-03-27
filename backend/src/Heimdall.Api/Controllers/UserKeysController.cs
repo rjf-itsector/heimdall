@@ -12,7 +12,8 @@ namespace Heimdall.Api.Controllers;
 [Authorize]
 public class UserKeysController(
     ICurrentUserService currentUser,
-    IUserPublicKeyRepository keyRepo) : ControllerBase
+    IUserPublicKeyRepository keyRepo,
+    IVaultMemberRepository vaultMemberRepo) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> RegisterKey(
@@ -46,5 +47,45 @@ public class UserKeysController(
         key.Deactivate();
         await keyRepo.SaveChangesAsync(ct);
         return NoContent();
+    }
+
+    [HttpGet("wrapped-veks")]
+    public async Task<IActionResult> GetAllWrappedVeks(CancellationToken ct)
+    {
+        var memberships = await vaultMemberRepo.GetByUserIdAsync(currentUser.UserId, ct);
+        var result = memberships.Select(m => new { m.VaultId, m.WrappedVekBase64 });
+        return Ok(result);
+    }
+
+    [HttpPost("rotate")]
+    public async Task<IActionResult> RotateKey(
+        [FromBody] RotateKeyRequest request,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.KeySpki))
+            return BadRequest(new { error = "keySpki is required." });
+
+        // 1. Deactivate all existing active keys
+        var existingKeys = await keyRepo.GetActiveByUserIdAsync(currentUser.UserId, ct);
+        foreach (var k in existingKeys)
+            k.Deactivate();
+
+        // 2. Register the new public key
+        var newKey = new UserPublicKey(currentUser.UserId, request.KeySpki, request.Algorithm);
+        await keyRepo.AddAsync(newKey, ct);
+
+        // 3. Update all wrapped VEKs
+        var memberships = await vaultMemberRepo.GetByUserIdAsync(currentUser.UserId, ct);
+        var vekLookup = request.ReWrappedVeks.ToDictionary(v => v.VaultId, v => v.WrappedVek);
+
+        foreach (var membership in memberships)
+        {
+            if (!vekLookup.TryGetValue(membership.VaultId, out var newWrappedVek))
+                return BadRequest(new { error = $"Missing re-wrapped VEK for vault {membership.VaultId}." });
+            membership.UpdateWrappedVek(newWrappedVek);
+        }
+
+        await keyRepo.SaveChangesAsync(ct);
+        return Ok(new { keyId = newKey.Id });
     }
 }

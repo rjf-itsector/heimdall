@@ -53,6 +53,7 @@
 | FR-11 | **Audit log** — an append-only, HMAC-chained audit log records every secret read/write, member change, and role change. Managers and Owners can view the vault-scoped log. Org Admins can view the organisation-wide log. |
 | FR-12 | **Admin panel** — users with the Org Admin role can manage all vaults and users in their organisation, view all audit logs, and deactivate users. |
 | FR-13 | **CLI client** — a standalone Go binary (`heimdall`) that wraps the Integration API. Supports OAuth device-code flow login, RSA key pair generation stored locally, and all secret CRUD operations. |
+| FR-14 | **Key pair lifecycle management** — users can export their RSA key pair (SPKI public + PKCS8 private as base64 JSON), import a previously exported key pair, or regenerate a new key pair. When importing or regenerating, the application fetches all WVEKs for the user across vaults, unwraps them with the current private key, re-wraps with the new public key, and atomically saves the new public key + all re-wrapped WVEKs on the server. The old keys are deactivated. |
 
 ### Role Permissions Matrix
 
@@ -198,7 +199,25 @@ Browser:
   5. Display plaintext in-memory; VEK discarded on navigation away
 ```
 
-### 5.5 Member Invitation Flow
+### 5.5 Key Rotation Flow (Import / Regenerate)
+
+```
+Browser:
+  1. User triggers key import (from exported JSON) or regeneration (new key pair generated in browser)
+  2. GET /api/users/me/keys/wrapped-veks  → [{ vaultId, wrappedVekBase64 }] (all user's WVEKs)
+  3. For each WVEK:
+     a. VEK = unwrapKey(WVEK, old.privateKey)
+     b. WVEK_new = wrapKey("raw", VEK, new.publicKey, {name:"RSA-OAEP"})
+  4. POST /api/users/me/keys/rotate  { keySpki, algorithm, reWrappedVeks: [{ vaultId, wrappedVek }] }
+     Server atomically:
+     a. Deactivates all existing active keys for the user
+     b. Registers the new public key
+     c. Updates VaultMember.WrappedVekBase64 for each vault
+  5. Browser updates local IndexedDB with new key pair
+  6. Browser clears VEK cache (stale wrapped entries)
+```
+
+### 5.6 Member Invitation Flow
 
 ```
 Invitor's browser:
@@ -210,7 +229,7 @@ Invitor's browser:
   6. VEK discarded from memory
 ```
 
-### 5.6 Service Account Flows
+### 5.7 Service Account Flows
 
 **Key-pair SA (zero-knowledge):**
 ```
@@ -230,7 +249,7 @@ CI/CD pipeline:
   4. Full audit entry written before response
 ```
 
-### 5.7 Audit Log HMAC Chain
+### 5.8 Audit Log HMAC Chain
 
 Each audit entry stores a chained HMAC:
 
@@ -417,6 +436,8 @@ All endpoints (except `/api/v1/`) require JWT Bearer authentication.
 | POST | `/api/users/me/keys` | Register public key (SPKI base64) | Authenticated |
 | GET | `/api/users/me/keys` | List my active public keys | Authenticated |
 | DELETE | `/api/users/me/keys/{keyId}` | Revoke a public key | Authenticated |
+| GET | `/api/users/me/keys/wrapped-veks` | Get all user's WVEKs across vaults | Authenticated |
+| POST | `/api/users/me/keys/rotate` | Atomically rotate key: deactivate old keys, register new public key, update all WVEKs | Authenticated |
 | GET | `/api/server-public-key` | Get server's RSA public key (for WVEK_server) | — |
 
 ### 7.2 Organisations
@@ -525,6 +546,8 @@ Singleton service wrapping all `window.crypto.subtle` operations:
 - `generateVek()` → AES-256-GCM key (extractable for wrapping)
 - `wrapVek(vek, publicKey)` → base64 WVEK
 - `unwrapVek(wrappedVek, privateKey)` → AES-256-GCM CryptoKey in memory
+- `exportKeyPair(publicKey, privateKey)` → `{ publicKeySpki, privateKeyPkcs8 }` (base64 JSON)
+- `importKeyPair(publicKeySpki, privateKeyPkcs8)` → `{ publicKeySpki, publicKey, privateKey }` (CryptoKey objects)
 - `encryptSecret(vek, plaintext)` → `{ ciphertextBase64, ivBase64 }`
 - `decryptSecret(vek, ciphertextBase64, ivBase64)` → plaintext string
 

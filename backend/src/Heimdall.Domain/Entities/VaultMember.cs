@@ -32,4 +32,11 @@ public class VaultMember
     {
         Role = newRole;
     }
+
+    public void UpdateWrappedVek(string newWrappedVekBase64)
+    {
+        if (string.IsNullOrWhiteSpace(newWrappedVekBase64))
+            throw new ArgumentException("Wrapped VEK cannot be empty.", nameof(newWrappedVekBase64));
+        WrappedVekBase64 = newWrappedVekBase64;
+    }
 }
