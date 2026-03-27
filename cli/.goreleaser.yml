@@ -1,0 +1,41 @@
+project: heimdall-cli
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: heimdall
+    main: .
+    binary: heimdall
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+    ldflags:
+      - -s -w
+      - -X github.com/heimdall/cli/cmd.Version={{.Version}}
+      - -X github.com/heimdall/cli/cmd.GitCommit={{.Commit}}
+      - -X github.com/heimdall/cli/cmd.BuildDate={{.Date}}
+
+archives:
+  - id: heimdall
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        format: zip
+
+checksum:
+  name_template: "checksums.txt"
+  algorithm: sha256
+
+release:
+  draft: false
+  prerelease: auto
+

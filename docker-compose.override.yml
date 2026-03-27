@@ -1,0 +1,66 @@
+# Development overrides: adds Keycloak, pgAdmin, hot-reload
+name: heimdall
+
+services:
+  api:
+    build:
+      target: build
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Host=postgres;Database=heimdall;Username=heimdall;Password=heimdall_dev"
+      OIDC__Authority: http://keycloak:8080/realms/heimdall
+      OIDC__ClientId: heimdall-api
+      OIDC__ClientSecret: dev-secret
+      AuditLog__HmacKey: dev-hmac-key-change-in-production-base64==
+      SERVER_KEK: dev-kek-change-in-production
+    volumes:
+      - ./src:/app/src
+    ports:
+      - "8080:8080"
+    networks:
+      - backend
+      - frontend
+
+  frontend:
+    build:
+      target: build
+    command: npm run dev -- --host
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    networks:
+      - frontend
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
+    ports:
+      - "8088:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - backend
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@heimdall.dev
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    networks:
+      - backend

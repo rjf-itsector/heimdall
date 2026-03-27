@@ -1,0 +1,21 @@
+{
+  "realm": "heimdall",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "heimdall-api",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "dev-secret",
+      "redirectUris": ["http://localhost:5173/*", "http://localhost:3000/*"],
+      "webOrigins": ["http://localhost:5173", "http://localhost:3000"],
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "roles": {
+    "realm": [
+      { "name": "org-admin", "description": "Organisation administrator" }
+    ]
+  }
+}

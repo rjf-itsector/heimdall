@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Heimdall.Api/Heimdall.Api.csproj" />
+    <Project Path="src/Heimdall.Application/Heimdall.Application.csproj" />
+    <Project Path="src/Heimdall.Domain/Heimdall.Domain.csproj" />
+    <Project Path="src/Heimdall.Infrastructure/Heimdall.Infrastructure.csproj" />
+    <Project Path="src/Heimdall.Shared/Heimdall.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Heimdall.Api.Tests/Heimdall.Api.Tests.csproj" />
+    <Project Path="tests/Heimdall.Application.Tests/Heimdall.Application.Tests.csproj" />
+    <Project Path="tests/Heimdall.Domain.Tests/Heimdall.Domain.Tests.csproj" />
+    <Project Path="tests/Heimdall.Infrastructure.Tests/Heimdall.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

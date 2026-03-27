@@ -1,0 +1,89 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { CreateSecretPage } from '../pages/CreateSecretPage';
+import { AuthContext } from '../context/AuthContext';
+import { SecretService } from '../services/SecretService';
+import { CryptoService } from '../services/CryptoService';
+
+vi.mock('../services/SecretService', () => ({
+  SecretService: {
+    createSecret: vi.fn(),
+  },
+}));
+
+vi.mock('../services/CryptoService', () => ({
+  CryptoService: {
+    generateKeyPair: vi.fn(),
+    wrapVek: vi.fn(),
+    unwrapVek: vi.fn(),
+    encryptWithVek: vi.fn(),
+    decryptWithVek: vi.fn(),
+  },
+}));
+
+const makeWrapper =
+  (vek: string = 'mock-vek') =>
+  ({ children: _children }: { children: React.ReactNode }) => (
+    <AuthContext.Provider
+      value={{ isAuthenticated: true, token: 'mock-token', isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
+    >
+      <MemoryRouter initialEntries={['/vaults/vault-1/secrets/new']}>
+        <Routes>
+          <Route path="/vaults/:vaultId/secrets/new" element={<CreateSecretPage vek={vek} />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>
+  );
+
+const wrapper = makeWrapper();
+
+describe('CreateSecretPage', () => {
+  it('renders form with name field, type selector, and value field', () => {
+    render(<CreateSecretPage vek="mock-vek" />, { wrapper });
+
+    expect(screen.getByLabelText(/name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/value/i)).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
+  });
+
+  it('shows validation error when name is empty', async () => {
+    render(<CreateSecretPage vek="mock-vek" />, { wrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+
+    expect(await screen.findByText(/name is required/i)).toBeInTheDocument();
+  });
+
+  it('shows validation error when value is empty', async () => {
+    render(<CreateSecretPage vek="mock-vek" />, { wrapper });
+
+    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'MY_SECRET' } });
+    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+
+    expect(await screen.findByText(/value is required/i)).toBeInTheDocument();
+  });
+
+  it('calls CryptoService.encryptWithVek before submitting', async () => {
+    vi.mocked(CryptoService.encryptWithVek).mockResolvedValue({
+      ciphertextBase64: 'cipher==',
+      ivBase64: 'iv==',
+      tagBase64: 'tag==',
+    });
+    vi.mocked(SecretService.createSecret).mockResolvedValue({
+      id: 's1', vaultId: 'vault-1', name: 'API_KEY', type: 1, createdAt: '',
+      ciphertextBase64: 'cipher==', ivBase64: 'iv==', tagBase64: 'tag==',
+    });
+
+    render(<CreateSecretPage vek="mock-vek-b64" />, { wrapper: makeWrapper('mock-vek-b64') });
+
+    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'API_KEY' } });
+    fireEvent.change(screen.getByLabelText(/value/i), { target: { value: 'supersecret' } });
+    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+
+    await waitFor(() => {
+      expect(CryptoService.encryptWithVek).toHaveBeenCalledWith('supersecret', 'mock-vek-b64');
+    });
+    expect(SecretService.createSecret).toHaveBeenCalled();
+  });
+});
