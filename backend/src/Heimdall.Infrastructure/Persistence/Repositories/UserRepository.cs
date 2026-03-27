@@ -6,6 +6,10 @@ namespace Heimdall.Infrastructure.Persistence.Repositories;
 
 public class UserRepository(HeimdallDbContext context) : RepositoryBase<User>(context), IUserRepository
 {
+    public Task<User?> GetByOidcSubjectAsync(string subject, CancellationToken ct = default)
+        => Context.Users
+            .FirstOrDefaultAsync(u => u.OidcSubject == subject, ct);
+
     public Task<User?> GetByOidcSubjectAsync(Guid orgId, string subject, CancellationToken ct = default)
         => Context.Users
             .FirstOrDefaultAsync(u => u.OrganisationId == orgId && u.OidcSubject == subject, ct);

@@ -2,6 +2,10 @@
 name: heimdall
 
 services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: heimdall_dev
+
   api:
     build:
       target: build
@@ -11,6 +15,7 @@ services:
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: "Host=postgres;Database=heimdall;Username=heimdall;Password=heimdall_dev"
       OIDC__Authority: http://keycloak:8080/realms/heimdall
+      OIDC__ValidIssuer: http://localhost:8088/realms/heimdall
       OIDC__ClientId: heimdall-api
       OIDC__ClientSecret: dev-secret
       AuditLog__HmacKey: dev-hmac-key-change-in-production-base64==
@@ -36,6 +41,8 @@ services:
     build:
       target: build
     command: npm run dev -- --host
+    environment:
+      API_URL: http://api:8080
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -43,6 +50,7 @@ services:
       - "5173:5173"
     networks:
       - frontend
+      - backend
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.1

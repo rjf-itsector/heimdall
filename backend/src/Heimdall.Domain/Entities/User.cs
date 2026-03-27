@@ -59,4 +59,6 @@ public class User
         Email = email;
         DisplayName = displayName;
     }
+
+    public void SetOrgAdmin(bool isOrgAdmin) => IsOrgAdmin = isOrgAdmin;
 }

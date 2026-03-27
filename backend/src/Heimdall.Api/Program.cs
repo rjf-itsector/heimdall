@@ -1,6 +1,8 @@
 using System.Threading.RateLimiting;
+using Heimdall.Api.Authentication;
 using Heimdall.Api.Extensions;
 using Heimdall.Api.Services;
+using Microsoft.AspNetCore.Authentication;
 using Heimdall.Application.Commands.Admin;
 using Heimdall.Application.Commands.Secrets;
 using Heimdall.Application.Commands.ServiceAccounts;
@@ -89,6 +91,7 @@ try
         options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
     builder.Services.AddHeimdallAuthentication(builder.Configuration, builder.Environment);
+    builder.Services.AddScoped<IClaimsTransformation, OidcClaimsTransformation>();
 
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -128,6 +131,14 @@ try
     builder.Services.AddScoped<AdminListVaultsQueryHandler>();
 
     var app = builder.Build();
+
+    // Auto-apply migrations in development
+    if (app.Environment.IsDevelopment())
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HeimdallDbContext>();
+        db.Database.Migrate();
+    }
 
     app.UseSerilogRequestLogging();
 

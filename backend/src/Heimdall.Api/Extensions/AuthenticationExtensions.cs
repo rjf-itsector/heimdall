@@ -31,12 +31,19 @@ public static class AuthenticationExtensions
                 options.Authority = settings.Authority;
                 options.Audience = settings.ClientId;
                 options.RequireHttpsMetadata = !environment.IsDevelopment();
+
+                if (!string.IsNullOrWhiteSpace(settings.MetadataAddress))
+                    options.MetadataAddress = settings.MetadataAddress;
+
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
                     ValidateAudience = true,
                     ValidateLifetime = true,
-                    ClockSkew = TimeSpan.FromSeconds(30)
+                    ClockSkew = TimeSpan.FromSeconds(30),
+                    ValidIssuer = !string.IsNullOrWhiteSpace(settings.ValidIssuer)
+                        ? settings.ValidIssuer
+                        : null
                 };
             })
             .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
