@@ -18,7 +18,7 @@ export function LoginPage() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gray-950 px-4">
       <div className="flex flex-col items-center gap-8 max-w-sm w-full">
-        <img src={splashSvg} alt="Heimdall" className="w-48" />
+        <img src={splashSvg} alt="Heimdall" className="w-88" />
         <div className="text-center">
           <h1 className="text-3xl font-bold text-white tracking-tight">Heimdall</h1>
           <p className="mt-2 text-gray-400">Secure secrets management for your organisation.</p>

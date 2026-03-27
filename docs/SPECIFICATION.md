@@ -661,3 +661,17 @@ Internet → Nginx (TLS termination, HSTS, CSP)
 - Server private key loaded only from environment at startup; never serialised to disk in the container
 - Audit log entries are INSERT-only; no UPDATE/DELETE allowed on the table (enforced via DB trigger or application policy)
 - HTTPS enforced in production; Strict-Transport-Security header set
+
+---
+
+## 12. Development Process
+
+### Feature Implementation Workflow
+
+Every new feature **must** follow this process:
+
+1. **Plan first** — add the feature tasks to `docs/IMPLEMENTATION_PLAN.md` before writing any code. Each task should be a discrete, testable unit of work.
+2. **Implement via sub-agent** — each task is implemented by a sub-agent following the TDD methodology (Red → Green → Refactor).
+3. **Mark done** — after each task is completed and verified, mark it as done (`[x]`) in IMPLEMENTATION_PLAN.md.
+
+No feature code may be written unless the corresponding tasks exist in the implementation plan.

@@ -78,4 +78,40 @@ export const VaultService = {
     });
     if (!res.ok) throw new Error('Failed to remove member');
   },
+
+  async changeMemberRole(
+    token: string,
+    vaultId: string,
+    userId: string,
+    newRole: VaultRole,
+  ): Promise<void> {
+    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/members/${userId}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newRole }),
+    });
+    if (!res.ok) throw new Error('Failed to change member role');
+  },
+
+  async getMemberPublicKey(
+    token: string,
+    vaultId: string,
+    userId: string,
+  ): Promise<string> {
+    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/members/${userId}/public-key`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error('Failed to get member public key');
+    const data = (await res.json()) as { publicKeySpki: string };
+    return data.publicKeySpki;
+  },
+
+  async getMyWrappedVek(token: string, vaultId: string): Promise<string> {
+    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/members/my-key`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error('Failed to get wrapped VEK');
+    const data = (await res.json()) as { wrappedVekBase64: string };
+    return data.wrappedVekBase64;
+  },
 };

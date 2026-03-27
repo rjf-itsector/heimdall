@@ -138,4 +138,65 @@ public class VaultMembersControllerTests : IClassFixture<WebApplicationFactory<P
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
+
+    [Fact]
+    public async Task GetMemberPublicKey_OwnerGetsKey_Returns200()
+    {
+        var memberId = Guid.NewGuid();
+        var vaultId = await SeedVaultAsync(_testUserId, VaultRole.Owner);
+        await SeedInviteeKeyAsync(memberId);
+        var client = CreateAuthenticatedClient();
+
+        var response = await client.GetAsync($"/api/vaults/{vaultId}/members/{memberId}/public-key");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var content = await response.Content.ReadFromJsonAsync<PublicKeyResponse>();
+        content!.PublicKeySpki.Should().Be("key-pem");
+    }
+
+    [Fact]
+    public async Task GetMemberPublicKey_ReaderTriesToGetKey_Returns403()
+    {
+        var vaultId = await SeedVaultAsync(_testUserId, VaultRole.Reader);
+        var memberId = Guid.NewGuid();
+        var client = CreateAuthenticatedClient();
+
+        var response = await client.GetAsync($"/api/vaults/{vaultId}/members/{memberId}/public-key");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task GetMyWrappedVek_MemberGetsKey_Returns200()
+    {
+        var vaultId = await SeedVaultAsync(_testUserId, VaultRole.Owner);
+        var client = CreateAuthenticatedClient();
+
+        var response = await client.GetAsync($"/api/vaults/{vaultId}/members/my-key");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var content = await response.Content.ReadFromJsonAsync<WrappedVekResponse>();
+        content!.WrappedVekBase64.Should().Be("wvek");
+    }
+
+    [Fact]
+    public async Task GetMyWrappedVek_NonMember_Returns403()
+    {
+        // Create a vault where the test user is NOT a member
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HeimdallDbContext>();
+        var otherUserId = Guid.NewGuid();
+        var vault = new Vault(_testOrgId, "Other Vault " + Guid.NewGuid(), otherUserId);
+        db.Vaults.Add(vault);
+        db.VaultMembers.Add(new VaultMember(vault.Id, otherUserId, VaultRole.Owner, "wvek", otherUserId));
+        await db.SaveChangesAsync();
+
+        var client = CreateAuthenticatedClient();
+        var response = await client.GetAsync($"/api/vaults/{vault.Id}/members/my-key");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private record PublicKeyResponse(string PublicKeySpki);
+    private record WrappedVekResponse(string WrappedVekBase64);
 }

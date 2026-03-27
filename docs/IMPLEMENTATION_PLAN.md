@@ -80,6 +80,15 @@ Each task is checked off here as it completes. Use this section to resume implem
 - [x] 9.5 Nginx security headers config
 - [x] 9.6 Serilog structured logging config
 
+### Phase 10 — Vault Member Management UI
+- [x] 10.1 Backend: `GET /api/vaults/{vaultId}/members/{userId}/public-key` endpoint
+- [x] 10.2 Frontend: `VaultService` — add `changeMemberRole()`, `getMemberPublicKey()`, `getMyWrappedVek()` methods
+- [x] 10.3 Frontend: `VaultMembersPage` — display members list with role badges and action buttons (edit role, remove)
+- [x] 10.4 Frontend: `VaultMembersPage` — invite form with role selector and client-side VEK wrapping (unwrap own WVEK, re-wrap with invitee's public key)
+- [x] 10.5 Frontend: `VaultMembersPage` — remove member with confirmation dialog
+- [x] 10.6 Frontend: `VaultMembersPage` — edit member role (Owner-only action)
+- [x] 10.7 Frontend tests for new member management features
+
 ---
 
 ## Development Methodology
@@ -662,6 +671,57 @@ Phase 0 (Scaffold)
 
 ---
 
+## Phase 10 — Vault Member Management UI
+
+**Goal**: Full vault member management experience in the frontend — listing members with roles, adding members with proper client-side VEK wrapping, editing roles, and removing members. The backend already supports invite/role change/remove commands; this phase adds the missing public-key endpoint and completes the frontend.
+
+**Depends on**: Phase 3, Phase 4
+
+### 10.1 — Backend: Member Public Key Endpoint
+
+Add `GET /api/vaults/{vaultId}/members/{userId}/public-key` to `VaultMembersController`. This endpoint returns the target user's active SPKI public key so the inviting user can wrap the VEK client-side. Requires Manager or Owner role to call.
+
+### 10.2 — Frontend: VaultService Additions
+
+Add to `VaultService`:
+- `changeMemberRole(token, vaultId, userId, newRole)` — calls `PUT /api/vaults/{vaultId}/members/{userId}`
+- `getMemberPublicKey(token, vaultId, userId)` — calls `GET /api/vaults/{vaultId}/members/{userId}/public-key`
+- `getMyWrappedVek(token, vaultId)` — calls `GET /api/vaults/{vaultId}/my-key`
+
+### 10.3 — Frontend: Members List with Actions
+
+Update `VaultMembersPage` to show each member with:
+- User ID, role badge, added date
+- **Change Role** button (visible only to Owners, for non-self members)
+- **Remove** button (visible to Owners, or to self for leaving)
+
+### 10.4 — Frontend: Invite Form with VEK Wrapping
+
+Update the invite form to:
+- Include a role selector (Owner/Manager/Reader, respecting current user's permissions)
+- On submit: fetch invitee's public key → fetch own WVEK → unwrap VEK with private key → re-wrap with invitee's public key → send WVEK to server
+
+### 10.5 — Frontend: Remove Member
+
+Add remove member functionality with a confirmation dialog. Calls `DELETE /api/vaults/{vaultId}/members/{userId}`.
+
+### 10.6 — Frontend: Edit Member Role
+
+Add a role change dialog. Owner selects new role from dropdown. Calls `PUT /api/vaults/{vaultId}/members/{userId}`.
+
+### 10.7 — Frontend Tests
+
+Update `VaultMembersPage.test.tsx` to cover:
+- Members list with action buttons
+- Invite form with role selector
+- Role change dialog
+- Remove member confirmation
+- VEK wrapping flow (mocked)
+
+**Verification**: `npm run test` all green; invite flow wraps VEK correctly; role changes and removals update the UI.
+
+---
+
 ## Acceptance Criteria Per Phase
 
 | Phase | Acceptance Criteria |
@@ -676,3 +736,4 @@ Phase 0 (Scaffold)
 | 7 | Org Admin sees all vaults and users; deactivating user prevents login |
 | 8 | `heimdall secrets get myVault mySecret` returns correct plaintext; `go test ./...` all green |
 | 9 | `docker compose up` → all containers healthy; full login-to-secret-read flow works at `http://localhost:3000` |
+| 10 | Members list shows actions; invite wraps VEK client-side; role change and remove update UI; all frontend tests green |
