@@ -5,6 +5,8 @@ import { SecretService } from '../services/SecretService';
 import { CryptoService } from '../services/CryptoService';
 import { VekCacheService } from '../services/VekCacheService';
 import { MAX_FILE_SIZE_BYTES } from '../config';
+import CodeMirror from '@uiw/react-codemirror';
+import { json } from '@codemirror/lang-json';
 
 const SECRET_TYPES = [
   { value: 1, label: 'Key/Value' },
@@ -226,17 +228,26 @@ export function CreateSecretPage() {
                 )}
                 {fileError && <p className="mt-1 text-sm text-red-600">{fileError}</p>}
               </>
+            ) : secretType === 3 ? (
+              <>
+                <CodeMirror
+                  value={value}
+                  onChange={setValue}
+                  extensions={[json()]}
+                  height="300px"
+                  className="rounded-lg border border-gray-200 overflow-hidden"
+                  theme="light"
+                  placeholder='{"key": "value"}'
+                />
+                {valueError && <p className="mt-1 text-sm text-red-600">{valueError}</p>}
+              </>
             ) : (
               <>
                 <textarea
                   id="value"
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
-                  placeholder={
-                    secretType === 3
-                      ? '{"key": "value"}'
-                      : 'Enter secret value (will be encrypted)'
-                  }
+                  placeholder="Enter secret value (will be encrypted)"
                   rows={4}
                   className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none font-mono"
                 />

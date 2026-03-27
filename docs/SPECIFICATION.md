@@ -53,7 +53,7 @@
 | FR-11 | **Audit log** — an append-only, HMAC-chained audit log records every secret read/write, member change, and role change. Managers and Owners can view the vault-scoped log. Org Admins can view the organisation-wide log. |
 | FR-12 | **Admin panel** — users with the Org Admin role can manage all vaults and users in their organisation, view all audit logs, and deactivate users. |
 | FR-13 | **CLI client** — a standalone Go binary (`heimdall`) that wraps the Integration API. Supports OAuth device-code flow login, RSA key pair generation stored locally, and all secret CRUD operations. |
-| FR-14 | **Key pair lifecycle management** — users can export their RSA key pair (SPKI public + PKCS8 private as base64 JSON), import a previously exported key pair, or regenerate a new key pair. When importing or regenerating, the application fetches all WVEKs for the user across vaults, unwraps them with the current private key, re-wraps with the new public key, and atomically saves the new public key + all re-wrapped WVEKs on the server. The old keys are deactivated. |
+| FR-14 | **Key pair lifecycle management** — users can export their RSA key pair (SPKI public + PKCS8 private as base64 JSON), import a previously exported key pair, or regenerate a new key pair. When importing or regenerating, the application fetches all WVEKs for the user across vaults, unwraps them with the current private key, re-wraps with the new public key, and atomically saves the new public key + all re-wrapped WVEKs on the server. The old keys are deactivated. If the user regenerates without a local private key, the new key pair is registered without re-wrapping existing VEKs, and the user is warned that vault access must be re-shared by another vault owner/manager. When importing, if the current private key is missing or some VEKs fail to unwrap, the user is shown a confirmation prompt listing how many vaults will lose access; on confirmation the import proceeds with only the successfully re-wrapped VEKs. |
 
 ### Role Permissions Matrix
 
@@ -526,7 +526,7 @@ Rate limited: 60 req/min per client. Authenticated via SA JWT or `Authorization:
 | `/` | `Dashboard` | Vault list, recent activity feed |
 | `/vaults/new` | `CreateVaultPage` | New vault form (runs VEK gen + wrapping) |
 | `/vaults/:id` | `VaultPage` | Secret list with search/filter |
-| `/vaults/:id/secrets/new` | `CreateSecretPage` | New secret form (encrypts in browser) |
+| `/vaults/:id/secrets/new` | `CreateSecretPage` | New secret form (encrypts in browser); JSON type uses CodeMirror JSON editor |
 | `/vaults/:id/secrets/:sid` | `SecretDetailPage` | Tabs: decrypted value, version history, mini audit |
 | `/vaults/:id/members` | `MembersPage` | Invite, role change, remove |
 | `/vaults/:id/service-accounts` | `ServiceAccountsPage` | Create/manage SAs |

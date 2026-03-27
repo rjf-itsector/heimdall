@@ -102,6 +102,11 @@ Each task is checked off here as it completes. Use this section to resume implem
 - [x] 11.10 Frontend: Navbar wiring — "Manage Keys" button opens `ManageKeysModal`
 - [ ] 11.11 Backend + frontend tests for key rotation flow
 
+### Phase 12 — UX Fixes (JSON Editor & Key Regeneration)
+- [x] 12.1 Frontend: `CreateSecretPage` — use CodeMirror JSON editor (same as SecretDetailPage edit mode) when secret type is JSON
+- [x] 12.2 Frontend: `ManageKeysModal` — allow key pair regeneration without existing local private key; skip VEK re-wrapping and warn user about lost vault access
+- [x] 12.3 Frontend: `ManageKeysModal` — graceful import: if no local private key or VEK unwrap fails, show confirmation with affected vault count before proceeding with partial re-wrap
+
 ---
 
 ## Development Methodology
