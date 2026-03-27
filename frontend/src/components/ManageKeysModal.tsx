@@ -127,7 +127,7 @@ export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
       let failedCount = 0;
       for (const entry of allVeks) {
         try {
-          const vek = await CryptoService.unwrapVek(entry.wrappedVekBase64, oldPrivateKey);
+          const vek = await CryptoService.unwrapVek(entry.wrappedVekBase64, oldPrivateKey, true);
           const newWrapped = await CryptoService.wrapVek(vek, publicKey);
           reWrapped.push({ vaultId: entry.vaultId, wrappedVek: newWrapped });
         } catch {

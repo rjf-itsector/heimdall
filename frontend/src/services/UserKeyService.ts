@@ -83,7 +83,7 @@ export const UserKeyService = {
     // 2. Unwrap each with old private key, re-wrap with new public key
     const reWrapped: { vaultId: string; wrappedVek: string }[] = [];
     for (const entry of wrappedVeks) {
-      const vek = await CryptoService.unwrapVek(entry.wrappedVekBase64, oldPrivateKey);
+      const vek = await CryptoService.unwrapVek(entry.wrappedVekBase64, oldPrivateKey, true);
       const newWrapped = await CryptoService.wrapVek(vek, newPublicKey);
       reWrapped.push({ vaultId: entry.vaultId, wrappedVek: newWrapped });
     }

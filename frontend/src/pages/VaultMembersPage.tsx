@@ -129,7 +129,7 @@ export function VaultMembersPage() {
       if (!privateKey) throw new Error('Private key not found. Please re-login.');
 
       // 4. Unwrap VEK with my private key
-      const vek = await CryptoService.unwrapVek(myWrappedVek, privateKey);
+      const vek = await CryptoService.unwrapVek(myWrappedVek, privateKey, true);
 
       // 5. Import invitee's public key
       const spkiBytes = Uint8Array.from(atob(publicKeySpki), (c) => c.charCodeAt(0));

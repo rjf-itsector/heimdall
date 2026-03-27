@@ -48,7 +48,7 @@ export class CryptoService {
    * Unwraps (decrypts) a base64-encoded wrapped VEK using an RSA-OAEP private key.
    * Returns the unwrapped AES-256-GCM CryptoKey.
    */
-  static async unwrapVek(wrappedB64: string, privateKey: CryptoKey): Promise<CryptoKey> {
+  static async unwrapVek(wrappedB64: string, privateKey: CryptoKey, extractable = false): Promise<CryptoKey> {
     const wrappedBytes = Uint8Array.from(atob(wrappedB64), (c) => c.charCodeAt(0));
     return crypto.subtle.unwrapKey(
       'raw',
@@ -56,8 +56,8 @@ export class CryptoService {
       privateKey,
       { name: 'RSA-OAEP' },
       { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt'],
+      extractable,
+      extractable ? ['encrypt', 'decrypt', 'wrapKey', 'unwrapKey'] : ['encrypt', 'decrypt'],
     );
   }
 
