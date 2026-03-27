@@ -10,4 +10,4 @@ public record VaultDto(
     DateTime CreatedAt,
     List<VaultMemberDto> Members);
 
-public record VaultMemberDto(Guid UserId, VaultRole Role, DateTime AddedAt);
+public record VaultMemberDto(Guid UserId, string DisplayName, string Email, VaultRole Role, DateTime AddedAt);

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { VaultService, type VaultDto, type VaultMemberDto, VaultRole } from '../services/VaultService';
+import { UserService, type UserSearchResult } from '../services/UserService';
 import { CryptoService } from '../services/CryptoService';
 import { KeyStorageService } from '../services/KeyStorageService';
 
@@ -25,6 +26,12 @@ export function VaultMembersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [inviteUserId, setInviteUserId] = useState('');
+  const [inviteSearch, setInviteSearch] = useState('');
+  const [searchResults, setSearchResults] = useState<UserSearchResult[]>([]);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<UserSearchResult | null>(null);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const [inviteRole, setInviteRole] = useState<VaultRole>(VaultRole.Reader);
   const [inviting, setInviting] = useState(false);
   const [removingUserId, setRemovingUserId] = useState<string | null>(null);
@@ -44,6 +51,39 @@ export function VaultMembersPage() {
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
   }, [token, vaultId]);
+
+  // Debounced user search
+  useEffect(() => {
+    if (!token || inviteSearch.trim().length < 2) {
+      setSearchResults([]);
+      setShowDropdown(false);
+      return;
+    }
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    searchTimeoutRef.current = setTimeout(async () => {
+      try {
+        const results = await UserService.searchUsers(token, inviteSearch.trim());
+        // Filter out users already in vault
+        const existingIds = new Set(vault?.members.map((m) => m.userId) ?? []);
+        setSearchResults(results.filter((u) => !existingIds.has(u.id)));
+        setShowDropdown(true);
+      } catch {
+        setSearchResults([]);
+      }
+    }, 300);
+    return () => { if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current); };
+  }, [token, inviteSearch, vault?.members]);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
 
   if (loading) {
     return (
@@ -73,12 +113,13 @@ export function VaultMembersPage() {
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token || !vaultId || !inviteUserId.trim() || !userId) return;
+    const targetUserId = selectedUser?.id ?? inviteUserId.trim();
+    if (!token || !vaultId || !targetUserId || !userId) return;
     setInviting(true);
     setError(null);
     try {
       // 1. Get invitee's public key
-      const publicKeySpki = await VaultService.getMemberPublicKey(token, vaultId, inviteUserId.trim());
+      const publicKeySpki = await VaultService.getMemberPublicKey(token, vaultId, targetUserId);
 
       // 2. Get my wrapped VEK
       const myWrappedVek = await VaultService.getMyWrappedVek(token, vaultId);
@@ -105,11 +146,14 @@ export function VaultMembersPage() {
 
       // 7. Send invite
       await VaultService.inviteMember(token, vaultId, {
-        userId: inviteUserId.trim(),
+        userId: targetUserId,
         role: inviteRole,
         wrappedVek,
       });
       setInviteUserId('');
+      setInviteSearch('');
+      setSelectedUser(null);
+      setSearchResults([]);
       setInviteRole(VaultRole.Reader);
       await refreshVault();
     } catch (e: unknown) {
@@ -183,7 +227,7 @@ export function VaultMembersPage() {
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">User ID</th>
+              <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Member</th>
               <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Role</th>
               <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Added</th>
               <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">Actions</th>
@@ -192,7 +236,10 @@ export function VaultMembersPage() {
           <tbody className="divide-y divide-gray-200">
             {vault.members.map((m) => (
               <tr key={m.userId} className="hover:bg-gray-50 transition-colors">
-                <td className="px-6 py-4 text-sm font-medium text-gray-900 font-mono">{m.userId}</td>
+                <td className="px-6 py-4">
+                  <div className="text-sm font-medium text-gray-900">{m.displayName || m.userId}</div>
+                  {m.email && <div className="text-xs text-gray-500">{m.email}</div>}
+                </td>
                 <td className="px-6 py-4">
                   {editingRoleUserId === m.userId ? (
                     <div className="flex items-center gap-2">
@@ -278,16 +325,64 @@ export function VaultMembersPage() {
         <div className="rounded-lg border border-gray-200 bg-white shadow-sm p-6">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Invite Member</h2>
           <form onSubmit={handleInvite} className="flex items-end gap-3">
-            <div className="flex-1">
-              <label htmlFor="inviteUserId" className="block text-sm font-medium text-gray-700 mb-1">User ID</label>
-              <input
-                id="inviteUserId"
-                type="text"
-                value={inviteUserId}
-                onChange={(e) => setInviteUserId(e.target.value)}
-                placeholder="Enter user ID to invite"
-                className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
-              />
+            <div className="flex-1 relative" ref={dropdownRef}>
+              <label htmlFor="inviteSearch" className="block text-sm font-medium text-gray-700 mb-1">Search User</label>
+              {selectedUser ? (
+                <div className="flex items-center justify-between rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-2 text-sm">
+                  <span>
+                    <span className="font-medium text-gray-900">{selectedUser.displayName}</span>
+                    <span className="text-gray-500 ml-2">{selectedUser.email}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => { setSelectedUser(null); setInviteUserId(''); setInviteSearch(''); }}
+                    className="ml-2 text-gray-400 hover:text-gray-600"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <input
+                    id="inviteSearch"
+                    type="text"
+                    value={inviteSearch}
+                    onChange={(e) => { setInviteSearch(e.target.value); setSelectedUser(null); setInviteUserId(''); }}
+                    onFocus={() => { if (searchResults.length > 0) setShowDropdown(true); }}
+                    placeholder="Type a name or email to search..."
+                    autoComplete="off"
+                    className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                  />
+                  {showDropdown && searchResults.length > 0 && (
+                    <ul className="absolute z-10 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg max-h-60 overflow-auto">
+                      {searchResults.map((user) => (
+                        <li key={user.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedUser(user);
+                              setInviteUserId(user.id);
+                              setInviteSearch(user.displayName);
+                              setShowDropdown(false);
+                            }}
+                            className="w-full text-left px-3 py-2 hover:bg-indigo-50 transition-colors"
+                          >
+                            <div className="text-sm font-medium text-gray-900">{user.displayName}</div>
+                            <div className="text-xs text-gray-500">{user.email}</div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {showDropdown && inviteSearch.trim().length >= 2 && searchResults.length === 0 && (
+                    <div className="absolute z-10 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg px-3 py-3 text-sm text-gray-500">
+                      No users found
+                    </div>
+                  )}
+                </>
+              )}
             </div>
             <div>
               <label htmlFor="inviteRole" className="block text-sm font-medium text-gray-700 mb-1">Role</label>
@@ -304,7 +399,7 @@ export function VaultMembersPage() {
             </div>
             <button
               type="submit"
-              disabled={inviting || !inviteUserId.trim()}
+              disabled={inviting || !selectedUser}
               className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {inviting ? 'Inviting...' : 'Invite'}

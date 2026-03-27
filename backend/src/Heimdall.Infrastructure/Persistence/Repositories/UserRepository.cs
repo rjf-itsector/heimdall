@@ -34,4 +34,12 @@ public class UserRepository(HeimdallDbContext context) : RepositoryBase<User>(co
         var items = await query.OrderBy(u => u.Email).Skip(skip).Take(take).ToListAsync(ct);
         return (items, total);
     }
+
+    public Task<List<User>> SearchByNameAsync(Guid orgId, string query, int take = 10, CancellationToken ct = default)
+        => Context.Users
+            .Where(u => u.OrganisationId == orgId && u.IsActive &&
+                        (u.DisplayName.ToLower().Contains(query.ToLower()) || u.Email.ToLower().Contains(query.ToLower())))
+            .OrderBy(u => u.DisplayName)
+            .Take(take)
+            .ToListAsync(ct);
 }

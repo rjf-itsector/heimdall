@@ -61,5 +61,5 @@
   <line x1="210" y1="565" x2="470" y2="565" stroke="#C9A84C" stroke-width="1"/>
 
   <!-- Tagline -->
-  <text x="340" y="600" text-anchor="middle" font-family="'Anthropic Sans', system-ui, sans-serif" font-size="13" font-weight="400" letter-spacing="6" fill="#C9A84C">KEEPER OF SECRETS</text>
+  <text x="340" y="605" text-anchor="middle" font-family="'Anthropic Sans', system-ui, sans-serif" font-size="19.5" font-weight="400" letter-spacing="9" fill="#C9A84C">KEEPER OF SECRETS</text>
 </svg>

@@ -20,6 +20,6 @@ public class GetVaultQueryHandler(IVaultRepository vaultRepo)
             vault.Name,
             vault.Description,
             vault.CreatedAt,
-            vault.Members.Select(m => new VaultMemberDto(m.UserId, m.Role, m.AddedAt)).ToList());
+            vault.Members.Select(m => new VaultMemberDto(m.UserId, m.User?.DisplayName ?? "", m.User?.Email ?? "", m.Role, m.AddedAt)).ToList());
     }
 }

@@ -14,6 +14,7 @@ public class VaultRepository(HeimdallDbContext context) : RepositoryBase<Vault>(
     public Task<Vault?> GetByIdWithMembersAsync(Guid id, CancellationToken ct = default)
         => Context.Vaults
             .Include(v => v.Members)
+                .ThenInclude(m => m.User)
             .FirstOrDefaultAsync(v => v.Id == id, ct);
 
     public Task<bool> ExistsByNameAsync(Guid orgId, string name, CancellationToken ct = default)
@@ -23,6 +24,7 @@ public class VaultRepository(HeimdallDbContext context) : RepositoryBase<Vault>(
     public Task<List<Vault>> GetByMemberUserIdAsync(Guid userId, CancellationToken ct = default)
         => Context.Vaults
             .Include(v => v.Members)
+                .ThenInclude(m => m.User)
             .Where(v => v.DeletedAt == null && v.Members.Any(m => m.UserId == userId))
             .ToListAsync(ct);
 }

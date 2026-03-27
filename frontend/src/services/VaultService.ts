@@ -7,6 +7,8 @@ export type VaultRole = (typeof VaultRole)[keyof typeof VaultRole];
 
 export interface VaultMemberDto {
   userId: string;
+  displayName: string;
+  email: string;
   role: VaultRole;
   addedAt: string;
 }

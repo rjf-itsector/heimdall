@@ -10,6 +10,7 @@ namespace Heimdall.Application.Commands.Vaults;
 public class InviteMemberCommandHandler(
     IVaultRepository vaultRepo,
     IVaultMemberRepository memberRepo,
+    IUserRepository userRepo,
     IUserPublicKeyRepository userPublicKeyRepo,
     IAuditLogRepository auditRepo)
 {
@@ -52,6 +53,8 @@ public class InviteMemberCommandHandler(
             resourceType: "User");
         await auditRepo.AppendAsync(auditEntry, ct);
 
-        return new VaultMemberDto(member.UserId, member.Role, member.AddedAt);
+        var targetUser = await userRepo.GetByIdAsync(command.TargetUserId, ct);
+
+        return new VaultMemberDto(member.UserId, targetUser?.DisplayName ?? "", targetUser?.Email ?? "", member.Role, member.AddedAt);
     }
 }

@@ -129,6 +129,7 @@ try
     builder.Services.AddScoped<GetUserQueryHandler>();
     builder.Services.AddScoped<ListUsersQueryHandler>();
     builder.Services.AddScoped<AdminListVaultsQueryHandler>();
+    builder.Services.AddScoped<SearchUsersQueryHandler>();
 
     var app = builder.Build();
 

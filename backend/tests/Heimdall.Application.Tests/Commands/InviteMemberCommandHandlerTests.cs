@@ -12,11 +12,12 @@ public class InviteMemberCommandHandlerTests
 {
     private readonly IVaultRepository _vaultRepo = Substitute.For<IVaultRepository>();
     private readonly IVaultMemberRepository _memberRepo = Substitute.For<IVaultMemberRepository>();
+    private readonly IUserRepository _userRepo = Substitute.For<IUserRepository>();
     private readonly IUserPublicKeyRepository _userPublicKeyRepo = Substitute.For<IUserPublicKeyRepository>();
     private readonly IAuditLogRepository _auditRepo = Substitute.For<IAuditLogRepository>();
 
     private InviteMemberCommandHandler CreateHandler() =>
-        new(_vaultRepo, _memberRepo, _userPublicKeyRepo, _auditRepo);
+        new(_vaultRepo, _memberRepo, _userRepo, _userPublicKeyRepo, _auditRepo);
 
     private static Vault CreateVaultWithMember(Guid vaultId, Guid ownerId, VaultRole role = VaultRole.Owner)
     {

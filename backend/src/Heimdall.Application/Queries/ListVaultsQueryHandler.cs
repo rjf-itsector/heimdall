@@ -14,6 +14,6 @@ public class ListVaultsQueryHandler(IVaultRepository vaultRepo)
             v.Name,
             v.Description,
             v.CreatedAt,
-            v.Members.Select(m => new VaultMemberDto(m.UserId, m.Role, m.AddedAt)).ToList())).ToList();
+            v.Members.Select(m => new VaultMemberDto(m.UserId, m.User?.DisplayName ?? "", m.User?.Email ?? "", m.Role, m.AddedAt)).ToList())).ToList();
     }
 }

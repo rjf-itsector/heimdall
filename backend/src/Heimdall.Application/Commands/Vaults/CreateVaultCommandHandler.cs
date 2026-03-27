@@ -11,6 +11,7 @@ public class CreateVaultCommandHandler(
     IVaultRepository vaultRepo,
     IVaultMemberRepository memberRepo,
     IVaultServerKeyRepository serverKeyRepo,
+    IUserRepository userRepo,
     IUserPublicKeyRepository userPublicKeyRepo,
     IAuditLogRepository auditRepo)
 {
@@ -44,12 +45,14 @@ public class CreateVaultCommandHandler(
             resourceType: "Vault");
         await auditRepo.AppendAsync(auditEntry, ct);
 
+        var creator = await userRepo.GetByIdAsync(command.UserId, ct);
+
         return new VaultDto(
             vault.Id,
             vault.OrganisationId,
             vault.Name,
             vault.Description,
             vault.CreatedAt,
-            [new VaultMemberDto(ownerMember.UserId, ownerMember.Role, ownerMember.AddedAt)]);
+            [new VaultMemberDto(ownerMember.UserId, creator?.DisplayName ?? "", creator?.Email ?? "", ownerMember.Role, ownerMember.AddedAt)]);
     }
 }

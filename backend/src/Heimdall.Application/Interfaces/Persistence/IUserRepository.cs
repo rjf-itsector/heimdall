@@ -10,4 +10,5 @@ public interface IUserRepository : IRepository<User>
     Task<List<User>> GetByOrganisationIdAsync(Guid orgId, CancellationToken ct = default);
     Task<(List<User> Items, int Total)> ListByOrganisationIdAsync(
         Guid orgId, bool? isActive, int skip, int take, CancellationToken ct = default);
+    Task<List<User>> SearchByNameAsync(Guid orgId, string query, int take = 10, CancellationToken ct = default);
 }
