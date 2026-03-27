@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="680" height="760" viewBox="0 0 680 760" xmlns="http://www.w3.org/2000/svg">
+
+  <!-- Distributed team nodes -->
+  <circle cx="340" cy="32" r="4.5" fill="#C9A84C"/>
+  <circle cx="270" cy="52" r="3" fill="#C9A84C"/>
+  <circle cx="410" cy="52" r="3" fill="#C9A84C"/>
+  <circle cx="150" cy="165" r="3.5" fill="#C9A84C"/>
+  <circle cx="140" cy="235" r="2.5" fill="#C9A84C"/>
+  <circle cx="155" cy="310" r="3" fill="#C9A84C"/>
+  <circle cx="530" cy="165" r="3.5" fill="#C9A84C"/>
+  <circle cx="540" cy="235" r="2.5" fill="#C9A84C"/>
+  <circle cx="525" cy="310" r="3" fill="#C9A84C"/>
+  <circle cx="250" cy="445" r="3" fill="#C9A84C"/>
+  <circle cx="430" cy="445" r="3" fill="#C9A84C"/>
+  <circle cx="340" cy="462" r="4.5" fill="#C9A84C"/>
+
+  <!-- Trust lines to centre -->
+  <line x1="340" y1="32" x2="340" y2="115" stroke="#C9A84C" stroke-width="0.5"/>
+  <line x1="270" y1="52" x2="305" y2="170" stroke="#C9A84C" stroke-width="0.35"/>
+  <line x1="410" y1="52" x2="375" y2="170" stroke="#C9A84C" stroke-width="0.35"/>
+  <line x1="150" y1="165" x2="225" y2="215" stroke="#C9A84C" stroke-width="0.35"/>
+  <line x1="140" y1="235" x2="225" y2="248" stroke="#C9A84C" stroke-width="0.35"/>
+  <line x1="155" y1="310" x2="225" y2="280" stroke="#C9A84C" stroke-width="0.35"/>
+  <line x1="530" y1="165" x2="455" y2="215" stroke="#C9A84C" stroke-width="0.35"/>
+  <line x1="540" y1="235" x2="455" y2="248" stroke="#C9A84C" stroke-width="0.35"/>
+  <line x1="525" y1="310" x2="455" y2="280" stroke="#C9A84C" stroke-width="0.35"/>
+  <line x1="250" y1="445" x2="305" y2="365" stroke="#C9A84C" stroke-width="0.35"/>
+  <line x1="430" y1="445" x2="375" y2="365" stroke="#C9A84C" stroke-width="0.35"/>
+  <line x1="340" y1="462" x2="340" y2="400" stroke="#C9A84C" stroke-width="0.5"/>
+
+  <!-- Shield — outline style (Option B) -->
+  <path d="M340 80 L475 150 L475 345 L340 430 L205 345 L205 150 Z" fill="none" stroke="#C9A84C" stroke-width="3.5" stroke-linejoin="miter"/>
+
+  <!-- Eye almond shape (outline) -->
+  <path d="M260 248 Q300 195 340 195 Q380 195 420 248 Q380 301 340 301 Q300 301 260 248 Z" fill="none" stroke="#C9A84C" stroke-width="2"/>
+
+  <!-- Iris ring -->
+  <circle cx="340" cy="248" r="36" fill="none" stroke="#C9A84C" stroke-width="2.5"/>
+  <!-- Iris solid fill -->
+  <circle cx="340" cy="248" r="28" fill="#C9A84C"/>
+
+  <!-- Keyhole punched out -->
+  <circle cx="340" cy="241" r="10" fill="#0D0D0D"/>
+  <path d="M334 248 L337 268 L343 268 L346 248 Z" fill="#0D0D0D"/>
+
+  <!-- Eye corner accents -->
+  <path d="M256 248 L240 248 L248 241" fill="none" stroke="#C9A84C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M424 248 L440 248 L432 241" fill="none" stroke="#C9A84C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Ward marks -->
+  <rect x="296" y="226" width="7" height="1.5" rx="0.75" fill="#C9A84C"/>
+  <rect x="299" y="234" width="5" height="1.5" rx="0.75" fill="#C9A84C"/>
+  <rect x="377" y="226" width="7" height="1.5" rx="0.75" fill="#C9A84C"/>
+  <rect x="376" y="234" width="5" height="1.5" rx="0.75" fill="#C9A84C"/>
+
+  <!-- HEIMDALL wordmark -->
+  <text x="340" y="545" text-anchor="middle" font-family="'Anthropic Sans', system-ui, sans-serif" font-size="48" font-weight="500" letter-spacing="20" fill="#C9A84C">HEIMDALL</text>
+
+  <!-- Underline -->
+  <line x1="210" y1="565" x2="470" y2="565" stroke="#C9A84C" stroke-width="1"/>
+
+  <!-- Tagline -->
+  <text x="340" y="600" text-anchor="middle" font-family="'Anthropic Sans', system-ui, sans-serif" font-size="13" font-weight="400" letter-spacing="6" fill="#C9A84C">KEEPER OF SECRETS</text>
+</svg>

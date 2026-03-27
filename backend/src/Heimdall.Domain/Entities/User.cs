@@ -61,4 +61,11 @@ public class User
     }
 
     public void SetOrgAdmin(bool isOrgAdmin) => IsOrgAdmin = isOrgAdmin;
+
+    public void UpdateOidcSubject(string oidcSubject)
+    {
+        if (string.IsNullOrWhiteSpace(oidcSubject))
+            throw new ArgumentException("OidcSubject cannot be empty.", nameof(oidcSubject));
+        OidcSubject = oidcSubject;
+    }
 }

@@ -1,11 +1,12 @@
-import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SecretDetailPage } from '../pages/SecretDetailPage';
 import { AuthContext } from '../context/AuthContext';
 import { SecretService } from '../services/SecretService';
 import { CryptoService } from '../services/CryptoService';
-import { VaultRole } from '../services/VaultService';
+import { VaultService, VaultRole } from '../services/VaultService';
+import { VekCacheService } from '../services/VekCacheService';
 
 vi.mock('../services/SecretService', () => ({
   SecretService: {
@@ -17,6 +18,7 @@ vi.mock('../services/SecretService', () => ({
 vi.mock('../services/CryptoService', () => ({
   CryptoService: {
     generateKeyPair: vi.fn(),
+    generateVek: vi.fn(),
     wrapVek: vi.fn(),
     unwrapVek: vi.fn(),
     encryptWithVek: vi.fn(),
@@ -24,25 +26,71 @@ vi.mock('../services/CryptoService', () => ({
   },
 }));
 
+vi.mock('../services/VaultService', () => ({
+  VaultRole: { Owner: 1, Manager: 2, Reader: 3 },
+  VaultService: {
+    listVaults: vi.fn(),
+    getVault: vi.fn(),
+    createVault: vi.fn(),
+    inviteMember: vi.fn(),
+    removeMember: vi.fn(),
+  },
+}));
+
+vi.mock('../services/VekCacheService', () => ({
+  VekCacheService: {
+    retrieve: vi.fn(),
+    store: vi.fn(),
+    remove: vi.fn(),
+  },
+}));
+
+const makeAuthValue = () => ({
+  isAuthenticated: true,
+  token: 'mock-token',
+  userId: 'user-123',
+  displayName: 'Test User',
+  email: 'test@example.com',
+  isOrgAdmin: false,
+  isLoading: false,
+  login: vi.fn(),
+  logout: vi.fn(),
+});
+
+const mockVault = (role: number = VaultRole.Owner) => ({
+  id: 'vault-1',
+  organisationId: 'org-1',
+  name: 'Test Vault',
+  description: null,
+  createdAt: '2024-01-01T00:00:00Z',
+  members: [{ userId: 'user-123', role, addedAt: '2024-01-01T00:00:00Z' }],
+});
+
 const makeWrapper =
-  (vek: string = 'mock-vek', role: VaultRole = VaultRole.Owner) =>
-  ({ children }: { children: React.ReactNode }) => (
-    <AuthContext.Provider
-      value={{ isAuthenticated: true, token: 'mock-token', isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
-    >
-      <MemoryRouter initialEntries={['/vaults/vault-1/secrets/secret-1']}>
-        <Routes>
-          <Route
-            path="/vaults/:vaultId/secrets/:secretId"
-            element={<SecretDetailPage vek={vek} userRole={role} />}
-          />
-        </Routes>
-      </MemoryRouter>
-    </AuthContext.Provider>
-  );
+  (vek: string | null = 'mock-vek') =>
+  ({ children }: { children: React.ReactNode }) => {
+    vi.mocked(VekCacheService.retrieve).mockReturnValue(vek);
+    return (
+      <AuthContext.Provider value={makeAuthValue()}>
+        <MemoryRouter initialEntries={['/vaults/vault-1/secrets/secret-1']}>
+          <Routes>
+            <Route
+              path="/vaults/:vaultId/secrets/:secretId"
+              element={<SecretDetailPage />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>
+    );
+  };
 
 describe('SecretDetailPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('shows secret name and type', async () => {
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault());
     vi.mocked(SecretService.getSecret).mockResolvedValue({
       id: 'secret-1',
       vaultId: 'vault-1',
@@ -56,12 +104,13 @@ describe('SecretDetailPage', () => {
     vi.mocked(SecretService.getSecretVersions).mockResolvedValue([]);
     vi.mocked(CryptoService.decryptWithVek).mockResolvedValue('plaintext-password-123');
 
-    render(<SecretDetailPage vek="mock-vek" userRole={VaultRole.Owner} />, { wrapper: makeWrapper() });
+    render(<SecretDetailPage />, { wrapper: makeWrapper() });
 
-    await waitFor(() => expect(screen.getByText('MY_DB_PASS')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'MY_DB_PASS' })).toBeInTheDocument());
   });
 
   it('shows decrypted value after calling decryptWithVek', async () => {
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault());
     vi.mocked(SecretService.getSecret).mockResolvedValue({
       id: 'secret-1',
       vaultId: 'vault-1',
@@ -75,12 +124,13 @@ describe('SecretDetailPage', () => {
     vi.mocked(SecretService.getSecretVersions).mockResolvedValue([]);
     vi.mocked(CryptoService.decryptWithVek).mockResolvedValue('s3cr3t-val');
 
-    render(<SecretDetailPage vek="mock-vek" userRole={VaultRole.Owner} />, { wrapper: makeWrapper() });
+    render(<SecretDetailPage />, { wrapper: makeWrapper() });
 
     await waitFor(() => expect(screen.getByText('s3cr3t-val')).toBeInTheDocument());
   });
 
   it('shows version history list', async () => {
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault());
     vi.mocked(SecretService.getSecret).mockResolvedValue({
       id: 'secret-1', vaultId: 'vault-1', name: 'KEY', type: 1, createdAt: '',
       ciphertextBase64: 'c==', ivBase64: 'iv==', tagBase64: 't==',
@@ -91,13 +141,14 @@ describe('SecretDetailPage', () => {
     ]);
     vi.mocked(CryptoService.decryptWithVek).mockResolvedValue('value');
 
-    render(<SecretDetailPage vek="mock-vek" userRole={VaultRole.Owner} />, { wrapper: makeWrapper() });
+    render(<SecretDetailPage />, { wrapper: makeWrapper() });
 
-    await waitFor(() => expect(screen.getByText(/version 2/i)).toBeInTheDocument());
-    expect(screen.getByText(/version 1/i)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(/v2/)).toBeInTheDocument());
+    expect(screen.getByText(/v1/)).toBeInTheDocument();
   });
 
-  it('shows Edit and Delete buttons for Owner', async () => {
+  it('shows Delete button for Owner', async () => {
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault(VaultRole.Owner));
     vi.mocked(SecretService.getSecret).mockResolvedValue({
       id: 'secret-1', vaultId: 'vault-1', name: 'KEY', type: 1, createdAt: '',
       ciphertextBase64: 'c==', ivBase64: 'iv==', tagBase64: 't==',
@@ -105,13 +156,14 @@ describe('SecretDetailPage', () => {
     vi.mocked(SecretService.getSecretVersions).mockResolvedValue([]);
     vi.mocked(CryptoService.decryptWithVek).mockResolvedValue('val');
 
-    render(<SecretDetailPage vek="mock-vek" userRole={VaultRole.Owner} />, { wrapper: makeWrapper() });
+    render(<SecretDetailPage />, { wrapper: makeWrapper() });
 
-    await waitFor(() => screen.getByText('KEY'));
+    await waitFor(() => screen.getByRole('heading', { name: 'KEY' }));
     expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
   });
 
-  it('hides Edit and Delete buttons for Reader', async () => {
+  it('hides Delete button for Reader', async () => {
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault(VaultRole.Reader));
     vi.mocked(SecretService.getSecret).mockResolvedValue({
       id: 'secret-1', vaultId: 'vault-1', name: 'KEY', type: 1, createdAt: '',
       ciphertextBase64: 'c==', ivBase64: 'iv==', tagBase64: 't==',
@@ -119,12 +171,9 @@ describe('SecretDetailPage', () => {
     vi.mocked(SecretService.getSecretVersions).mockResolvedValue([]);
     vi.mocked(CryptoService.decryptWithVek).mockResolvedValue('val');
 
-    render(
-      <SecretDetailPage vek="mock-vek" userRole={VaultRole.Reader} />,
-      { wrapper: makeWrapper('mock-vek', VaultRole.Reader) }
-    );
+    render(<SecretDetailPage />, { wrapper: makeWrapper() });
 
-    await waitFor(() => screen.getByText('KEY'));
+    await waitFor(() => screen.getByRole('heading', { name: 'KEY' }));
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();
   });
 
@@ -132,6 +181,7 @@ describe('SecretDetailPage', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
 
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault());
     vi.mocked(SecretService.getSecret).mockResolvedValue({
       id: 'secret-1', vaultId: 'vault-1', name: 'KEY', type: 1, createdAt: '',
       ciphertextBase64: 'c==', ivBase64: 'iv==', tagBase64: 't==',
@@ -139,7 +189,7 @@ describe('SecretDetailPage', () => {
     vi.mocked(SecretService.getSecretVersions).mockResolvedValue([]);
     vi.mocked(CryptoService.decryptWithVek).mockResolvedValue('my-secret-value');
 
-    render(<SecretDetailPage vek="mock-vek" userRole={VaultRole.Owner} />, { wrapper: makeWrapper() });
+    render(<SecretDetailPage />, { wrapper: makeWrapper() });
 
     await waitFor(() => expect(screen.getByText('my-secret-value')).toBeInTheDocument());
 
@@ -152,6 +202,7 @@ describe('SecretDetailPage', () => {
   });
 
   it('clears decrypted value on unmount', async () => {
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault());
     vi.mocked(SecretService.getSecret).mockResolvedValue({
       id: 'secret-1', vaultId: 'vault-1', name: 'KEY', type: 1, createdAt: '',
       ciphertextBase64: 'c==', ivBase64: 'iv==', tagBase64: 't==',
@@ -160,7 +211,7 @@ describe('SecretDetailPage', () => {
     vi.mocked(CryptoService.decryptWithVek).mockResolvedValue('sensitive-data');
 
     const { unmount } = render(
-      <SecretDetailPage vek="mock-vek" userRole={VaultRole.Owner} />,
+      <SecretDetailPage />,
       { wrapper: makeWrapper() }
     );
 
@@ -168,7 +219,6 @@ describe('SecretDetailPage', () => {
 
     unmount();
 
-    // After unmount the component is gone from DOM — verify no leaked text
     expect(screen.queryByText('sensitive-data')).not.toBeInTheDocument();
   });
 });

@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ServiceAccountListPage } from '../pages/ServiceAccountListPage';
 import { AuthContext } from '../context/AuthContext';
 import { ServiceAccountService } from '../services/ServiceAccountService';
-import { VaultRole } from '../services/VaultService';
+import { VaultService, VaultRole } from '../services/VaultService';
 
 vi.mock('../services/ServiceAccountService', () => ({
   ServiceAccountService: {
@@ -13,21 +13,57 @@ vi.mock('../services/ServiceAccountService', () => ({
   ServiceAccountType: { ReadOnly: 1, ReadWrite: 2 },
 }));
 
-const wrapper =
-  (vaultId = 'vault-1', role = VaultRole.Owner) =>
-  ({ children }: { children: React.ReactNode }) =>
-    (
-      <AuthContext.Provider
-        value={{ isAuthenticated: true, token: 'mock-token', isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
-      >
-        <MemoryRouter initialEntries={[`/vaults/${vaultId}/service-accounts`]}>
-          {children}
-        </MemoryRouter>
-      </AuthContext.Provider>
-    );
+vi.mock('../services/VaultService', () => ({
+  VaultRole: { Owner: 1, Manager: 2, Reader: 3 },
+  VaultService: {
+    listVaults: vi.fn(),
+    getVault: vi.fn(),
+    createVault: vi.fn(),
+    inviteMember: vi.fn(),
+    removeMember: vi.fn(),
+  },
+}));
+
+const authValue = {
+  isAuthenticated: true,
+  token: 'mock-token',
+  userId: 'user-123',
+  displayName: 'Test User',
+  email: 'test@example.com',
+  isOrgAdmin: false,
+  isLoading: false,
+  login: vi.fn(),
+  logout: vi.fn(),
+};
+
+const mockVault = (role: number = VaultRole.Owner) => ({
+  id: 'vault-1',
+  organisationId: 'org-1',
+  name: 'Test Vault',
+  description: null,
+  createdAt: '2024-01-01T00:00:00Z',
+  members: [{ userId: 'user-123', role, addedAt: '2024-01-01T00:00:00Z' }],
+});
+
+const makeWrapper =
+  () =>
+  ({ children }: { children: React.ReactNode }) => (
+    <AuthContext.Provider value={authValue}>
+      <MemoryRouter initialEntries={['/vaults/vault-1/service-accounts']}>
+        <Routes>
+          <Route path="/vaults/:vaultId/service-accounts" element={children} />
+        </Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>
+  );
 
 describe('ServiceAccountListPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('renders list of service accounts', async () => {
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault());
     vi.mocked(ServiceAccountService.listServiceAccounts).mockResolvedValue([
       {
         id: 'sa-1',
@@ -49,15 +85,14 @@ describe('ServiceAccountListPage', () => {
       },
     ]);
 
-    render(<ServiceAccountListPage vaultId="vault-1" userRole={VaultRole.Owner} />, {
-      wrapper: wrapper(),
-    });
+    render(<ServiceAccountListPage />, { wrapper: makeWrapper() });
 
     await waitFor(() => expect(screen.getByText('CI Bot')).toBeInTheDocument());
     expect(screen.getByText('Deploy Bot')).toBeInTheDocument();
   });
 
   it('shows type badge for ReadOnly', async () => {
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault());
     vi.mocked(ServiceAccountService.listServiceAccounts).mockResolvedValue([
       {
         id: 'sa-1',
@@ -70,14 +105,13 @@ describe('ServiceAccountListPage', () => {
       },
     ]);
 
-    render(<ServiceAccountListPage vaultId="vault-1" userRole={VaultRole.Owner} />, {
-      wrapper: wrapper(),
-    });
+    render(<ServiceAccountListPage />, { wrapper: makeWrapper() });
 
     await waitFor(() => expect(screen.getByText(/read.?only/i)).toBeInTheDocument());
   });
 
   it('shows active/inactive status', async () => {
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault());
     vi.mocked(ServiceAccountService.listServiceAccounts).mockResolvedValue([
       {
         id: 'sa-1',
@@ -90,32 +124,30 @@ describe('ServiceAccountListPage', () => {
       },
     ]);
 
-    render(<ServiceAccountListPage vaultId="vault-1" userRole={VaultRole.Owner} />, {
-      wrapper: wrapper(),
-    });
+    render(<ServiceAccountListPage />, { wrapper: makeWrapper() });
 
     await waitFor(() => expect(screen.getByText(/inactive/i)).toBeInTheDocument());
   });
 
-  it('Create button visible for Owner', async () => {
+  it('Create link visible for Owner', async () => {
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault(VaultRole.Owner));
     vi.mocked(ServiceAccountService.listServiceAccounts).mockResolvedValue([]);
 
-    render(<ServiceAccountListPage vaultId="vault-1" userRole={VaultRole.Owner} />, {
-      wrapper: wrapper(),
-    });
+    render(<ServiceAccountListPage />, { wrapper: makeWrapper() });
 
     await waitFor(() =>
       expect(screen.getByRole('link', { name: /create/i })).toBeInTheDocument(),
     );
   });
 
-  it('Create button not visible for Reader', async () => {
+  it('Create link not visible for Reader', async () => {
+    vi.mocked(VaultService.getVault).mockResolvedValue(mockVault(VaultRole.Reader));
     vi.mocked(ServiceAccountService.listServiceAccounts).mockResolvedValue([]);
 
-    render(<ServiceAccountListPage vaultId="vault-1" userRole={VaultRole.Reader} />, {
-      wrapper: wrapper('vault-1', VaultRole.Reader),
-    });
+    render(<ServiceAccountListPage />, { wrapper: makeWrapper() });
 
-    await waitFor(() => expect(screen.queryByRole('link', { name: /create/i })).toBeNull());
+    // Wait for loading to finish (no service accounts text appears)
+    await waitFor(() => expect(screen.getByText(/no service accounts/i)).toBeInTheDocument());
+    expect(screen.queryByRole('link', { name: /create/i })).not.toBeInTheDocument();
   });
 });

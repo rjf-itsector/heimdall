@@ -29,47 +29,86 @@ export function AdminUsersPage() {
   };
 
   if (!isOrgAdmin) {
-    return <p>Access Denied</p>;
+    return (
+      <div className="flex items-center justify-center py-20">
+        <p className="text-red-600 font-medium">Access Denied</p>
+      </div>
+    );
   }
+
+  const currentPage = Math.floor(skip / PAGE_SIZE) + 1;
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
   return (
     <div>
-      <h1>User Management</h1>
-      {loading && <p>Loading...</p>}
-      <table>
-        <thead>
-          <tr>
-            <th>Email</th>
-            <th>Name</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((u) => (
-            <tr key={u.id}>
-              <td>{u.email}</td>
-              <td>{u.displayName}</td>
-              <td>
-                <span>{u.isActive ? 'Active' : 'Inactive'}</span>
-              </td>
-              <td>
-                <button onClick={() => handleToggle(u)}>
-                  {u.isActive ? 'Deactivate' : 'Reactivate'}
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {totalCount > PAGE_SIZE && (
+      <div className="flex items-center justify-between mb-6">
         <div>
-          <button disabled={skip === 0} onClick={() => setSkip((s) => Math.max(0, s - PAGE_SIZE))}>
-            Previous
-          </button>
-          <button disabled={skip + PAGE_SIZE >= totalCount} onClick={() => setSkip((s) => s + PAGE_SIZE)}>
-            Next
-          </button>
+          <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
+          <p className="mt-1 text-sm text-gray-500">{totalCount} user{totalCount !== 1 ? 's' : ''} total</p>
+        </div>
+      </div>
+
+      {loading && (
+        <div className="flex items-center justify-center py-10">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-indigo-500" />
+        </div>
+      )}
+
+      {!loading && (
+        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Email</th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Name</th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Status</th>
+                <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200">
+              {users.map((u) => (
+                <tr key={u.id} className="hover:bg-gray-50 transition-colors">
+                  <td className="px-6 py-4 text-sm text-gray-900">{u.email}</td>
+                  <td className="px-6 py-4 text-sm text-gray-700">{u.displayName}</td>
+                  <td className="px-6 py-4">
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${u.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
+                      {u.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-right">
+                    <button
+                      onClick={() => handleToggle(u)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${u.isActive ? 'border border-red-300 text-red-600 hover:bg-red-50' : 'border border-green-300 text-green-600 hover:bg-green-50'}`}
+                    >
+                      {u.isActive ? 'Deactivate' : 'Reactivate'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-4 text-sm">
+          <p className="text-gray-500">Page {currentPage} of {totalPages}</p>
+          <div className="flex gap-2">
+            <button
+              disabled={skip === 0}
+              onClick={() => setSkip((s) => Math.max(0, s - PAGE_SIZE))}
+              className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              Previous
+            </button>
+            <button
+              disabled={skip + PAGE_SIZE >= totalCount}
+              onClick={() => setSkip((s) => s + PAGE_SIZE)}
+              className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
     </div>

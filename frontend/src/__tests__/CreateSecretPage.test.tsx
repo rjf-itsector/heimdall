@@ -5,6 +5,7 @@ import { CreateSecretPage } from '../pages/CreateSecretPage';
 import { AuthContext } from '../context/AuthContext';
 import { SecretService } from '../services/SecretService';
 import { CryptoService } from '../services/CryptoService';
+import { VekCacheService } from '../services/VekCacheService';
 
 vi.mock('../services/SecretService', () => ({
   SecretService: {
@@ -15,6 +16,7 @@ vi.mock('../services/SecretService', () => ({
 vi.mock('../services/CryptoService', () => ({
   CryptoService: {
     generateKeyPair: vi.fn(),
+    generateVek: vi.fn(),
     wrapVek: vi.fn(),
     unwrapVek: vi.fn(),
     encryptWithVek: vi.fn(),
@@ -22,34 +24,57 @@ vi.mock('../services/CryptoService', () => ({
   },
 }));
 
-const makeWrapper =
-  (vek: string = 'mock-vek') =>
-  ({ children: _children }: { children: React.ReactNode }) => (
-    <AuthContext.Provider
-      value={{ isAuthenticated: true, token: 'mock-token', isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
-    >
-      <MemoryRouter initialEntries={['/vaults/vault-1/secrets/new']}>
-        <Routes>
-          <Route path="/vaults/:vaultId/secrets/new" element={<CreateSecretPage vek={vek} />} />
-          <Route path="/vaults/:vaultId/secrets/:secretId" element={<div>Secret Detail Page</div>} />
-        </Routes>
-      </MemoryRouter>
-    </AuthContext.Provider>
-  );
+vi.mock('../services/VekCacheService', () => ({
+  VekCacheService: {
+    retrieve: vi.fn(),
+    store: vi.fn(),
+    remove: vi.fn(),
+  },
+}));
 
-const wrapper = makeWrapper();
+const authValue = {
+  isAuthenticated: true,
+  token: 'mock-token',
+  userId: 'user-123',
+  displayName: 'Test User',
+  email: 'test@example.com',
+  isOrgAdmin: false,
+  isLoading: false,
+  login: vi.fn(),
+  logout: vi.fn(),
+};
+
+const makeWrapper =
+  (vek: string | null = 'mock-vek') =>
+  ({ children: _children }: { children: React.ReactNode }) => {
+    vi.mocked(VekCacheService.retrieve).mockReturnValue(vek);
+    return (
+      <AuthContext.Provider value={authValue}>
+        <MemoryRouter initialEntries={['/vaults/vault-1/secrets/new']}>
+          <Routes>
+            <Route path="/vaults/:vaultId/secrets/new" element={<CreateSecretPage />} />
+            <Route path="/vaults/:vaultId/secrets/:secretId" element={<div>Secret Detail Page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>
+    );
+  };
 
 describe('CreateSecretPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('renders form with name field, type selector, and value field', () => {
-    render(<CreateSecretPage vek="mock-vek" />, { wrapper });
+    render(<CreateSecretPage />, { wrapper: makeWrapper() });
 
     expect(screen.getByLabelText(/name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/value/i)).toBeInTheDocument();
-    expect(screen.getByRole('combobox')).toBeInTheDocument();
+    expect(screen.getByLabelText(/type/i)).toBeInTheDocument();
   });
 
   it('shows validation error when name is empty', async () => {
-    render(<CreateSecretPage vek="mock-vek" />, { wrapper });
+    render(<CreateSecretPage />, { wrapper: makeWrapper() });
 
     fireEvent.click(screen.getByRole('button', { name: /create/i }));
 
@@ -57,7 +82,7 @@ describe('CreateSecretPage', () => {
   });
 
   it('shows validation error when value is empty', async () => {
-    render(<CreateSecretPage vek="mock-vek" />, { wrapper });
+    render(<CreateSecretPage />, { wrapper: makeWrapper() });
 
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'MY_SECRET' } });
     fireEvent.click(screen.getByRole('button', { name: /create/i }));
@@ -76,7 +101,7 @@ describe('CreateSecretPage', () => {
       ciphertextBase64: 'cipher==', ivBase64: 'iv==', tagBase64: 'tag==',
     });
 
-    render(<CreateSecretPage vek="mock-vek-b64" />, { wrapper: makeWrapper('mock-vek-b64') });
+    render(<CreateSecretPage />, { wrapper: makeWrapper('mock-vek-b64') });
 
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'API_KEY' } });
     fireEvent.change(screen.getByLabelText(/value/i), { target: { value: 'supersecret' } });
@@ -99,7 +124,7 @@ describe('CreateSecretPage', () => {
       ciphertextBase64: 'cipher==', ivBase64: 'iv==', tagBase64: 'tag==',
     });
 
-    render(<CreateSecretPage vek="mock-vek" />, { wrapper: makeWrapper() });
+    render(<CreateSecretPage />, { wrapper: makeWrapper() });
 
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'NEW_KEY' } });
     fireEvent.change(screen.getByLabelText(/value/i), { target: { value: 'secret-val' } });
@@ -108,5 +133,11 @@ describe('CreateSecretPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Secret Detail Page')).toBeInTheDocument();
     });
+  });
+
+  it('shows error when VEK is not available', () => {
+    render(<CreateSecretPage />, { wrapper: makeWrapper(null) });
+
+    expect(screen.getByText(/encryption key not available/i)).toBeInTheDocument();
   });
 });

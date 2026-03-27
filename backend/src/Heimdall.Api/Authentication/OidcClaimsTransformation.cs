@@ -31,6 +31,27 @@ public class OidcClaimsTransformation(
 
         if (user is null)
         {
+            // Subject not found – the IdP may have reassigned a new subject to the same user.
+            // Try to match by email within the default organisation to avoid duplicates.
+            var email = identity.FindFirst(ClaimTypes.Email)?.Value
+                     ?? identity.FindFirst("email")?.Value;
+            if (!string.IsNullOrEmpty(email))
+            {
+                var org = await GetOrCreateDefaultOrgAsync();
+                user = await userRepo.GetByEmailAsync(org.Id, email);
+                if (user is not null)
+                {
+                    user.UpdateOidcSubject(subject);
+                    await userRepo.SaveChangesAsync();
+                    logger.LogInformation(
+                        "Updated OIDC subject for user {UserId} ({Email}) to {Subject}",
+                        user.Id, email, subject);
+                }
+            }
+        }
+
+        if (user is null)
+        {
             user = await ProvisionUserAsync(identity, subject);
             logger.LogInformation("Auto-provisioned user {UserId} for OIDC subject {Subject}", user.Id, subject);
         }
