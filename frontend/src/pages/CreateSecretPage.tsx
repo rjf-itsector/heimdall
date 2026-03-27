@@ -49,14 +49,14 @@ export function CreateSecretPage({ vek }: CreateSecretPageProps) {
         value,
         vek,
       );
-      await SecretService.createSecret(token, vaultId, {
+      const created = await SecretService.createSecret(token, vaultId, {
         name,
         secretType,
         ciphertextBase64,
         ivBase64,
         tagBase64,
       });
-      navigate(`/vaults/${vaultId}/secrets`);
+      navigate(`/vaults/${vaultId}/secrets/${created.id}`);
     } catch {
       // error handling
     } finally {

@@ -1,14 +1,64 @@
 export class CryptoService {
-  static async generateKeyPair(): Promise<{ publicKeySpki: string }> {
-    throw new Error('Not implemented');
+  /**
+   * Generates a new AES-256-GCM Vault Encryption Key.
+   */
+  static async generateVek(): Promise<CryptoKey> {
+    return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, [
+      'encrypt',
+      'decrypt',
+    ]);
   }
 
-  static async wrapVek(_vek: CryptoKey, _publicKey: CryptoKey): Promise<string> {
-    throw new Error('Not implemented');
+  /**
+   * Generates an RSA-4096 OAEP key pair for wrapping/unwrapping VEKs.
+   * The public key is exported as a base64-encoded SPKI string.
+   */
+  static async generateKeyPair(): Promise<{
+    publicKeySpki: string;
+    publicKey: CryptoKey;
+    privateKey: CryptoKey;
+  }> {
+    const keyPair = await crypto.subtle.generateKey(
+      {
+        name: 'RSA-OAEP',
+        modulusLength: 4096,
+        publicExponent: new Uint8Array([1, 0, 1]),
+        hash: 'SHA-256',
+      },
+      false,
+      ['wrapKey', 'unwrapKey'],
+    );
+
+    const spkiBuffer = await crypto.subtle.exportKey('spki', keyPair.publicKey);
+    const publicKeySpki = btoa(String.fromCharCode(...new Uint8Array(spkiBuffer)));
+
+    return { publicKeySpki, publicKey: keyPair.publicKey, privateKey: keyPair.privateKey };
   }
 
-  static async unwrapVek(_wrappedB64: string, _privateKey: CryptoKey): Promise<CryptoKey> {
-    throw new Error('Not implemented');
+  /**
+   * Wraps (encrypts) an AES VEK with an RSA-OAEP public key.
+   * Returns the wrapped key as a base64 string.
+   */
+  static async wrapVek(vek: CryptoKey, publicKey: CryptoKey): Promise<string> {
+    const wrapped = await crypto.subtle.wrapKey('raw', vek, publicKey, { name: 'RSA-OAEP' });
+    return btoa(String.fromCharCode(...new Uint8Array(wrapped)));
+  }
+
+  /**
+   * Unwraps (decrypts) a base64-encoded wrapped VEK using an RSA-OAEP private key.
+   * Returns the unwrapped AES-256-GCM CryptoKey.
+   */
+  static async unwrapVek(wrappedB64: string, privateKey: CryptoKey): Promise<CryptoKey> {
+    const wrappedBytes = Uint8Array.from(atob(wrappedB64), (c) => c.charCodeAt(0));
+    return crypto.subtle.unwrapKey(
+      'raw',
+      wrappedBytes,
+      privateKey,
+      { name: 'RSA-OAEP' },
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt'],
+    );
   }
 
   /**
@@ -66,5 +116,48 @@ export class CryptoService {
 
     const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, vek, combined);
     return new TextDecoder().decode(decrypted);
+  }
+
+  /**
+   * Encrypts an ArrayBuffer with AES-256-GCM using a CryptoKey VEK.
+   * Returns the ciphertext, IV, and authentication tag as separate base64 strings.
+   */
+  static async encryptBuffer(
+    vek: CryptoKey,
+    data: ArrayBuffer,
+  ): Promise<{ ciphertextBase64: string; ivBase64: string; tagBase64: string }> {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, vek, data);
+
+    const encryptedBytes = new Uint8Array(encrypted);
+    const ciphertextBytes = encryptedBytes.slice(0, encryptedBytes.length - 16);
+    const tagBytes = encryptedBytes.slice(encryptedBytes.length - 16);
+
+    return {
+      ciphertextBase64: btoa(String.fromCharCode(...ciphertextBytes)),
+      ivBase64: btoa(String.fromCharCode(...iv)),
+      tagBase64: btoa(String.fromCharCode(...tagBytes)),
+    };
+  }
+
+  /**
+   * Decrypts AES-256-GCM ciphertext using a CryptoKey VEK.
+   * Returns the decrypted data as an ArrayBuffer.
+   */
+  static async decryptToBuffer(
+    ciphertextBase64: string,
+    ivBase64: string,
+    tagBase64: string,
+    vek: CryptoKey,
+  ): Promise<ArrayBuffer> {
+    const ciphertextBytes = Uint8Array.from(atob(ciphertextBase64), (c) => c.charCodeAt(0));
+    const iv = Uint8Array.from(atob(ivBase64), (c) => c.charCodeAt(0));
+    const tagBytes = Uint8Array.from(atob(tagBase64), (c) => c.charCodeAt(0));
+
+    const combined = new Uint8Array(ciphertextBytes.length + tagBytes.length);
+    combined.set(ciphertextBytes);
+    combined.set(tagBytes, ciphertextBytes.length);
+
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv }, vek, combined);
   }
 }

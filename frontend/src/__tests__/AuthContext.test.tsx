@@ -6,5 +6,6 @@ describe('AuthContext', () => {
     const { result } = renderHook(() => useAuth());
     expect(result.current.isAuthenticated).toBe(false);
     expect(result.current.token).toBeNull();
+    expect(result.current.isLoading).toBe(true);
   });
 });

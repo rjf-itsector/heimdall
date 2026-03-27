@@ -78,7 +78,7 @@ Development extras (started automatically via `docker-compose.override.yml`):
 
 ```sh
 # Apply EF Core migrations against a local Postgres instance
-cd src/Heimdall.Api
+cd backend/src/Heimdall.Api
 dotnet ef database update
 
 # Run the API

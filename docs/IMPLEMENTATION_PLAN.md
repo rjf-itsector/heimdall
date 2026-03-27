@@ -40,10 +40,10 @@ Each task is checked off here as it completes. Use this section to resume implem
 - [x] 3.4 React vault pages tests (red) + implementation (green)
 
 ### Phase 4 — Secret Management
-- [ ] 4.1 Secret CRUD handler tests (red) + implementation (green)
-- [ ] 4.2 Secret API endpoint tests (red) + implementation (green)
-- [ ] 4.3 React CryptoService encrypt/decrypt tests (red) + implementation (green)
-- [ ] 4.4 React secret pages tests (red) + implementation (green)
+- [x] 4.1 Secret CRUD handler tests (red) + implementation (green)
+- [x] 4.2 Secret API endpoint tests (red) + implementation (green)
+- [x] 4.3 React CryptoService encrypt/decrypt tests (red) + implementation (green)
+- [x] 4.4 React secret pages tests (red) + implementation (green)
 
 ### Phase 5 — Audit Log
 - [x] 5.1 HMAC chain domain tests (red) + AuditLogEntry + AuditChainComputer (green)

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
 import { vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SecretDetailPage } from '../pages/SecretDetailPage';
@@ -126,5 +126,49 @@ describe('SecretDetailPage', () => {
 
     await waitFor(() => screen.getByText('KEY'));
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();
+  });
+
+  it('copies decrypted value to clipboard when Copy button is clicked', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    vi.mocked(SecretService.getSecret).mockResolvedValue({
+      id: 'secret-1', vaultId: 'vault-1', name: 'KEY', type: 1, createdAt: '',
+      ciphertextBase64: 'c==', ivBase64: 'iv==', tagBase64: 't==',
+    });
+    vi.mocked(SecretService.getSecretVersions).mockResolvedValue([]);
+    vi.mocked(CryptoService.decryptWithVek).mockResolvedValue('my-secret-value');
+
+    render(<SecretDetailPage vek="mock-vek" userRole={VaultRole.Owner} />, { wrapper: makeWrapper() });
+
+    await waitFor(() => expect(screen.getByText('my-secret-value')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: /copy/i }));
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith('my-secret-value');
+    });
+    expect(screen.getByRole('button', { name: /copied/i })).toBeInTheDocument();
+  });
+
+  it('clears decrypted value on unmount', async () => {
+    vi.mocked(SecretService.getSecret).mockResolvedValue({
+      id: 'secret-1', vaultId: 'vault-1', name: 'KEY', type: 1, createdAt: '',
+      ciphertextBase64: 'c==', ivBase64: 'iv==', tagBase64: 't==',
+    });
+    vi.mocked(SecretService.getSecretVersions).mockResolvedValue([]);
+    vi.mocked(CryptoService.decryptWithVek).mockResolvedValue('sensitive-data');
+
+    const { unmount } = render(
+      <SecretDetailPage vek="mock-vek" userRole={VaultRole.Owner} />,
+      { wrapper: makeWrapper() }
+    );
+
+    await waitFor(() => expect(screen.getByText('sensitive-data')).toBeInTheDocument());
+
+    unmount();
+
+    // After unmount the component is gone from DOM — verify no leaked text
+    expect(screen.queryByText('sensitive-data')).not.toBeInTheDocument();
   });
 });

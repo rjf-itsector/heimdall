@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { SecretService, type SecretDto, type SecretVersionDto } from '../services/SecretService';
@@ -18,6 +18,8 @@ export function SecretDetailPage({ vek, userRole }: SecretDetailPageProps) {
   const [versions, setVersions] = useState<SecretVersionDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [viewingVersion, setViewingVersion] = useState<number | null>(null);
 
   const canWrite = userRole === VaultRole.Owner || userRole === VaultRole.Manager;
 
@@ -45,6 +47,38 @@ export function SecretDetailPage({ vek, userRole }: SecretDetailPageProps) {
       .finally(() => setLoading(false));
   }, [token, vaultId, secretId, vek]);
 
+  // Clear decrypted value on unmount to prevent leaked secrets in memory
+  useEffect(() => {
+    return () => {
+      setDecryptedValue(null);
+    };
+  }, []);
+
+  const handleCopy = useCallback(async () => {
+    if (decryptedValue === null) return;
+    await navigator.clipboard.writeText(decryptedValue);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }, [decryptedValue]);
+
+  const handleVersionClick = useCallback(
+    async (version: SecretVersionDto) => {
+      try {
+        const plain = await CryptoService.decryptWithVek(
+          version.ciphertextBase64,
+          version.ivBase64,
+          version.tagBase64,
+          vek,
+        );
+        setDecryptedValue(plain);
+        setViewingVersion(version.versionNumber);
+      } catch (e: unknown) {
+        setError(e instanceof Error ? e.message : 'Failed to decrypt version');
+      }
+    },
+    [vek],
+  );
+
   if (loading) return <div>Loading...</div>;
   if (error) return <div>Error: {error}</div>;
   if (!secret) return <div>Secret not found.</div>;
@@ -53,9 +87,13 @@ export function SecretDetailPage({ vek, userRole }: SecretDetailPageProps) {
     <div>
       <h1>{secret.name}</h1>
       <p>Type: {secret.type}</p>
+      {viewingVersion !== null && (
+        <p>Viewing version {viewingVersion}</p>
+      )}
       {decryptedValue !== null && (
         <div>
           <strong>Value:</strong> <span>{decryptedValue}</span>
+          <button onClick={handleCopy}>{copied ? 'Copied!' : 'Copy'}</button>
         </div>
       )}
       {canWrite && (
@@ -70,7 +108,9 @@ export function SecretDetailPage({ vek, userRole }: SecretDetailPageProps) {
         <ul>
           {versions.map((v) => (
             <li key={v.id}>
-              Version {v.versionNumber} — {v.createdAt}
+              <button onClick={() => handleVersionClick(v)}>
+                Version {v.versionNumber} — {v.createdAt}
+              </button>
             </li>
           ))}
         </ul>

@@ -11,47 +11,49 @@ import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import { AdminVaultsPage } from './pages/admin/AdminVaultsPage'
 import { AdminAuditPage } from './pages/admin/AdminAuditPage'
 import { AdminGuard } from './components/AdminGuard'
+import { ProtectedRoute } from './components/ProtectedRoute'
+import { LoginPage } from './pages/LoginPage'
 import { VaultRole } from './services/VaultService'
 
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<VaultListPage />} />
-      <Route path="/vaults/new" element={<CreateVaultPage />} />
-      <Route path="/vaults/:vaultId/members" element={<VaultMembersPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/" element={<ProtectedRoute><VaultListPage /></ProtectedRoute>} />
+      <Route path="/vaults/new" element={<ProtectedRoute><CreateVaultPage /></ProtectedRoute>} />
+      <Route path="/vaults/:vaultId/members" element={<ProtectedRoute><VaultMembersPage /></ProtectedRoute>} />
       <Route
         path="/vaults/:vaultId/secrets"
-        element={<SecretListPage userRole={VaultRole.Owner} />}
+        element={<ProtectedRoute><SecretListPage userRole={VaultRole.Owner} /></ProtectedRoute>}
       />
       <Route
         path="/vaults/:vaultId/secrets/new"
-        element={<CreateSecretPage vek="" />}
+        element={<ProtectedRoute><CreateSecretPage vek="" /></ProtectedRoute>}
       />
       <Route
         path="/vaults/:vaultId/secrets/:secretId"
-        element={<SecretDetailPage vek="" userRole={VaultRole.Owner} />}
+        element={<ProtectedRoute><SecretDetailPage vek="" userRole={VaultRole.Owner} /></ProtectedRoute>}
       />
       <Route
         path="/vaults/:vaultId/service-accounts"
-        element={<ServiceAccountListPage vaultId="" userRole={VaultRole.Owner} />}
+        element={<ProtectedRoute><ServiceAccountListPage vaultId="" userRole={VaultRole.Owner} /></ProtectedRoute>}
       />
       <Route
         path="/vaults/:vaultId/service-accounts/new"
-        element={<CreateServiceAccountPage />}
+        element={<ProtectedRoute><CreateServiceAccountPage /></ProtectedRoute>}
       />
       <Route
         path="/admin/users"
-        element={<AdminGuard><AdminUsersPage /></AdminGuard>}
+        element={<ProtectedRoute><AdminGuard><AdminUsersPage /></AdminGuard></ProtectedRoute>}
       />
       <Route
         path="/admin/vaults"
-        element={<AdminGuard><AdminVaultsPage /></AdminGuard>}
+        element={<ProtectedRoute><AdminGuard><AdminVaultsPage /></AdminGuard></ProtectedRoute>}
       />
       <Route
         path="/admin/audit"
-        element={<AdminGuard><AdminAuditPage /></AdminGuard>}
+        element={<ProtectedRoute><AdminGuard><AdminAuditPage /></AdminGuard></ProtectedRoute>}
       />
-      <Route path="/login" element={<div>Heimdall — Login (coming soon)</div>} />
       <Route path="*" element={<div>404 — Not Found</div>} />
     </Routes>
   )
