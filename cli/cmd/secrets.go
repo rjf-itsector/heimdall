@@ -17,7 +17,7 @@ type Secret struct {
 	ID        string `json:"id"`
 	VaultID   string `json:"vaultId"`
 	Name      string `json:"name"`
-	Type      string `json:"type"` // kv, file, json, ssh
+	Type      int    `json:"type"` // 1=KeyValue, 2=File, 3=Json
 	CreatedAt string `json:"createdAt"`
 	CreatedBy string `json:"createdBy"`
 }
@@ -40,17 +40,17 @@ type SecretVersion struct {
 }
 
 // secretTypeLabel returns a human-readable label for a secret type.
-func secretTypeLabel(t string) string {
+func secretTypeLabel(t int) string {
 	switch t {
-	case "kv":
+	case 1:
 		return "KV String"
-	case "file":
+	case 2:
 		return "File/Cert"
-	case "json":
+	case 3:
 		return "JSON"
 
 	default:
-		return t
+		return fmt.Sprintf("unknown(%d)", t)
 	}
 }
 
@@ -174,12 +174,24 @@ var secretsCreateCmd = &cobra.Command{
 			return fmt.Errorf("name cannot be empty")
 		}
 
-		secretType, err := promptLine("Type (kv/file/json/ssh) [kv]: ")
+		secretType, err := promptLine("Type (kv/file/json) [kv]: ")
 		if err != nil {
 			return fmt.Errorf("reading type: %w", err)
 		}
 		if secretType == "" {
 			secretType = "kv"
+		}
+
+		secretTypeInt := 1
+		switch secretType {
+		case "kv":
+			secretTypeInt = 1
+		case "file":
+			secretTypeInt = 2
+		case "json":
+			secretTypeInt = 3
+		default:
+			return fmt.Errorf("invalid secret type: %s (must be kv, file, or json)", secretType)
 		}
 
 		encValue, err := promptLine("Encrypted value (base64): ")
@@ -198,11 +210,11 @@ var secretsCreateCmd = &cobra.Command{
 		}
 
 		body, err := json.Marshal(map[string]interface{}{
-			"name":           name,
-			"type":           secretType,
-			"encryptedValue": encValue,
-			"iv":             iv,
-			"tag":            tag,
+			"name":             name,
+			"secretType":       secretTypeInt,
+			"ciphertextBase64": encValue,
+			"ivBase64":         iv,
+			"tagBase64":        tag,
 		})
 		if err != nil {
 			return fmt.Errorf("encoding request: %w", err)

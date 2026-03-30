@@ -8,23 +8,21 @@ import (
 
 func TestSecretTypeLabel(t *testing.T) {
 	tests := []struct {
-		rawType string
+		rawType int
 		want    string
 	}{
-		{"kv", "KV String"},
-		{"file", "File/Cert"},
-		{"json", "JSON"},
-		{"unknown", "unknown"},
-		{"", ""},
-		{"KV", "KV"},     // case-sensitive: uppercase is a passthrough
-		{"JSON", "JSON"}, // passthrough for unexpected casing
+		{1, "KV String"},
+		{2, "File/Cert"},
+		{3, "JSON"},
+		{0, "unknown(0)"},
+		{99, "unknown(99)"},
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.rawType, func(t *testing.T) {
+		t.Run(tt.want, func(t *testing.T) {
 			got := secretTypeLabel(tt.rawType)
 			if got != tt.want {
-				t.Errorf("secretTypeLabel(%q) = %q, want %q", tt.rawType, got, tt.want)
+				t.Errorf("secretTypeLabel(%d) = %q, want %q", tt.rawType, got, tt.want)
 			}
 		})
 	}
@@ -54,7 +52,7 @@ func TestFormatSecretTable(t *testing.T) {
 		{
 			name: "KV secret shows human-readable type label",
 			secrets: []Secret{
-				{ID: "s1", Name: "db-password", Type: "kv", CreatedAt: "2024-06-01"},
+				{ID: "s1", Name: "db-password", Type: 1, CreatedAt: "2024-06-01"},
 			},
 			checkFn: func(t *testing.T, output string) {
 				if !strings.Contains(output, "KV String") {
@@ -68,7 +66,7 @@ func TestFormatSecretTable(t *testing.T) {
 		{
 			name: "file secret shows File/Cert label",
 			secrets: []Secret{
-				{ID: "s2", Name: "tls-cert", Type: "file", CreatedAt: "2024-06-02"},
+				{ID: "s2", Name: "tls-cert", Type: 2, CreatedAt: "2024-06-02"},
 			},
 			checkFn: func(t *testing.T, output string) {
 				if !strings.Contains(output, "File/Cert") {
@@ -79,7 +77,7 @@ func TestFormatSecretTable(t *testing.T) {
 		{
 			name: "json secret shows JSON label",
 			secrets: []Secret{
-				{ID: "s4", Name: "config", Type: "json", CreatedAt: "2024-06-04"},
+				{ID: "s4", Name: "config", Type: 3, CreatedAt: "2024-06-04"},
 			},
 			checkFn: func(t *testing.T, output string) {
 				if !strings.Contains(output, "JSON") {
@@ -90,8 +88,8 @@ func TestFormatSecretTable(t *testing.T) {
 		{
 			name: "multiple secrets produce correct line count",
 			secrets: []Secret{
-				{ID: "a", Name: "s1", Type: "kv"},
-				{ID: "b", Name: "s2", Type: "file"},
+				{ID: "a", Name: "s1", Type: 1},
+				{ID: "b", Name: "s2", Type: 2},
 			},
 			checkFn: func(t *testing.T, output string) {
 				lines := strings.Split(strings.TrimSpace(output), "\n")

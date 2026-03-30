@@ -136,6 +136,14 @@ heimdall secrets delete <vault> <name>      # soft-delete a secret
 heimdall sa list   <vault>                  # list service accounts
 heimdall sa create <vault> <name>           # create a key-pair service account
 ```
+### CLI examples (dev only)
+
+| Step | Command |
+|------|---------|
+| Build the CLI | `cd cli && go build -o bin/heimdall .` |
+| Login | `./bin/heimdall login --server http://localhost:8080 --issuer http://localhost:8088/realms/heimdall --client-id heimdall-frontend` |
+| List vaults | `./bin/heimdall vaults ls` |
+| List vaults (JSON) | `./bin/heimdall vaults ls -o json` |
 
 ---
 
@@ -190,6 +198,13 @@ See [.env.example](.env.example) for a complete annotated template.
 | Transport | HTTPS enforced; HSTS in production; security headers on all responses |
 | Secrets in logs | Secret values are never logged; Serilog destructuring policies strip sensitive fields |
 | Dependency CVEs | `TreatWarningsAsErrors=true`; dependencies pinned and reviewed each release |
+
+---
+
+## TO DO
+
+1. Currently the CLI is not able to encrypt/decrypt secrets because it would need a public/private key pair for that. The implementation is fairly straightforward and would only have to accept the key via command line parameter.
+2. Access and refresh tokens are currently being stored in the session cookie (encrypted). This is acceptable for a single backend server (because session encryption keys are stored in the filesystem), but does not work if you want to run more than one replica of the API. For that, a distributed cache, such as Redis, should be used instead.
 
 ---
 

@@ -64,7 +64,7 @@ export function SecretListPage() {
       <nav className="mb-4 text-sm text-gray-500">
         <Link to="/" className="hover:text-indigo-600 transition-colors">Vaults</Link>
         <span className="mx-2">/</span>
-        <span className="text-gray-900 font-medium">{vault?.name ?? 'Secrets'}</span>
+        <span className="text-gray-500 font-medium">{vault?.name ?? 'Secrets'}</span>
       </nav>
 
       <div className="mb-4">
@@ -81,7 +81,7 @@ export function SecretListPage() {
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Secrets</h1>
+          <h1 className="text-2xl font-bold text-gray-500">{vault?.name ?? 'Secrets'}</h1>
           {vault?.description && (
             <p className="mt-1 text-sm text-gray-500">{vault.description}</p>
           )}

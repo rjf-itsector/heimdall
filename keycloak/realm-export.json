@@ -64,7 +64,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["org-admin"]
+      "realmRoles": ["org-admin", "offline_access"]
     },
     {
       "username": "bob",
@@ -80,7 +80,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": []
+      "realmRoles": ["offline_access"]
     },
     {
       "username": "carol",
@@ -96,7 +96,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": []
+      "realmRoles": ["offline_access"]
     },
     {
       "username": "dave",
@@ -112,7 +112,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": []
+      "realmRoles": ["offline_access"]
     },
     {
       "username": "eve",
@@ -128,7 +128,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": []
+      "realmRoles": ["offline_access"]
     },
     {
       "username": "frank",
@@ -144,7 +144,7 @@
           "temporary": false
         }
       ],
-      "realmRoles": []
+      "realmRoles": ["offline_access"]
     }
   ]
 }
