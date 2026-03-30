@@ -121,6 +121,19 @@ Each task is checked off here as it completes. Use this section to resume implem
 - [x] 13.11 Docker: Add Data Protection key volume mount in `docker-compose.override.yml`
 - [ ] 13.12 Backend + frontend tests for session management flow
 
+### Phase 14 — UX & Data Fixes (Secret Types, File Display, Navigation, Key Auto-Gen)
+- [x] 14.1 Backend: Remove `SshKeyPair` value from `SecretType` enum
+- [x] 14.2 Frontend: Remove SSH Key Pair option from `CreateSecretPage` type selector
+- [x] 14.3 Frontend: Remove SSH Key label from `SecretDetailPage` and `SecretListPage` type mappings
+- [x] 14.4 CLI: Remove SSH key pair label from `secretTypeLabel` and corresponding tests
+- [x] 14.5 Frontend: `SecretDetailPage` — decode base64 and display actual file contents for file-type secrets (instead of raw base64 string)
+- [x] 14.6 Frontend: `AuthContext` — silently call `UserKeyService.ensureKeyPair()` after login to auto-generate and register key pair if missing
+- [x] 14.7 Frontend: `SecretListPage` — add "Back to Vaults" link
+- [x] 14.8 Frontend: `SecretDetailPage` — add "Back to Secrets" link
+- [x] 14.9 Frontend: `VaultListPage` — add retry logic for first-time user vault list fetch to handle transient session setup errors
+- [x] 14.10 Keycloak: Add 3 additional test users (dave, eve, frank) to `realm-export.json`
+- [ ] 14.11 Backend + frontend tests for Phase 14 changes
+
 ---
 
 ## Development Methodology

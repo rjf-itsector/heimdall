@@ -11,7 +11,6 @@ const SECRET_TYPES = [
   { value: 1, label: 'Key/Value' },
   { value: 2, label: 'File' },
   { value: 3, label: 'JSON' },
-  { value: 4, label: 'SSH Key Pair' },
 ];
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {

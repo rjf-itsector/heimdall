@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { VaultService, type VaultDto } from '../services/VaultService';
 
@@ -8,12 +8,26 @@ export function VaultListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    VaultService.listVaults()
-      .then(setVaults)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
+  const loadVaults = useCallback(async (retries = 1) => {
+    try {
+      const data = await VaultService.listVaults();
+      setVaults(data);
+      setError(null);
+    } catch (e: unknown) {
+      if (retries > 0) {
+        // Brief delay then retry (handles transient session setup timing)
+        await new Promise(r => setTimeout(r, 500));
+        return loadVaults(retries - 1);
+      }
+      setError(e instanceof Error ? e.message : 'Failed to list vaults');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadVaults();
+  }, [loadVaults]);
 
   if (loading) {
     return (

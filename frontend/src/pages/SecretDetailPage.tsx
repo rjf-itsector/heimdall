@@ -13,7 +13,6 @@ const TYPE_LABELS: Record<number, string> = {
   1: 'KeyValue',
   2: 'File',
   3: 'JSON',
-  4: 'SSH Key',
 };
 
 export function SecretDetailPage() {
@@ -448,7 +447,7 @@ export function SecretDetailPage() {
         {showDecrypted && decryptedValue !== null ? (
           isFile ? (
             <div className="rounded-lg bg-gray-50 border border-gray-200 p-4 text-sm text-gray-600">
-              <p className="font-medium">File content (base64-encoded)</p>
+              <p className="font-medium">File content</p>
               {viewMetadataJson && (() => {
                 try {
                   const meta = JSON.parse(viewMetadataJson);
@@ -461,8 +460,14 @@ export function SecretDetailPage() {
                   return null;
                 }
               })()}
-              <pre className="mt-2 rounded-lg bg-white border border-gray-200 p-3 text-xs font-mono text-gray-800 whitespace-pre-wrap break-all max-h-40 overflow-auto">
-                {decryptedValue.slice(0, 500)}{decryptedValue.length > 500 ? '\u2026' : ''}
+              <pre className="mt-2 rounded-lg bg-white border border-gray-200 p-3 text-xs font-mono text-gray-800 whitespace-pre-wrap break-all max-h-96 overflow-auto">
+                {(() => {
+                  try {
+                    return atob(decryptedValue);
+                  } catch {
+                    return decryptedValue;
+                  }
+                })()}
               </pre>
             </div>
           ) : isJson ? (
@@ -499,6 +504,18 @@ export function SecretDetailPage() {
         <span className="mx-2">/</span>
         <span className="text-gray-900 font-medium">{secret.name}</span>
       </nav>
+
+      <div className="mb-4">
+        <Link
+          to={`/vaults/${vaultId}/secrets`}
+          className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-indigo-600 transition-colors"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+            <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
+          </svg>
+          Back to Secrets
+        </Link>
+      </div>
 
       {/* Secret Detail Card */}
       <div className="rounded-lg border border-gray-200 bg-white shadow-sm p-6 mb-6">

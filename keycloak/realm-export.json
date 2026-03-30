@@ -12,8 +12,8 @@
       "enabled": true,
       "publicClient": false,
       "secret": "dev-secret",
-      "redirectUris": ["http://localhost:5173/*", "http://localhost:3000/*"],
-      "webOrigins": ["http://localhost:5173", "http://localhost:3000"],
+      "redirectUris": ["*"],
+      "webOrigins": ["*"],
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false
     },
@@ -21,13 +21,13 @@
       "clientId": "heimdall-frontend",
       "enabled": true,
       "publicClient": true,
-      "redirectUris": ["http://localhost:5173/*", "http://localhost:3000/*"],
-      "webOrigins": ["http://localhost:5173", "http://localhost:3000"],
+      "redirectUris": ["*"],
+      "webOrigins": ["*"],
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:3000/*"
+        "post.logout.redirect.uris": "+"
       },
       "protocolMappers": [
         {
@@ -93,6 +93,54 @@
         {
           "type": "password",
           "value": "carol123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": []
+    },
+    {
+      "username": "dave",
+      "enabled": true,
+      "email": "dave@heimdall.dev",
+      "emailVerified": true,
+      "firstName": "Dave",
+      "lastName": "DevOps",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dave123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": []
+    },
+    {
+      "username": "eve",
+      "enabled": true,
+      "email": "eve@heimdall.dev",
+      "emailVerified": true,
+      "firstName": "Eve",
+      "lastName": "Engineer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "eve123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": []
+    },
+    {
+      "username": "frank",
+      "enabled": true,
+      "email": "frank@heimdall.dev",
+      "emailVerified": true,
+      "firstName": "Frank",
+      "lastName": "Frontend",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "frank123",
           "temporary": false
         }
       ],

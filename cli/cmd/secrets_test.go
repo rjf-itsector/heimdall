@@ -14,7 +14,6 @@ func TestSecretTypeLabel(t *testing.T) {
 		{"kv", "KV String"},
 		{"file", "File/Cert"},
 		{"json", "JSON"},
-		{"ssh", "SSH Key Pair"},
 		{"unknown", "unknown"},
 		{"", ""},
 		{"KV", "KV"},     // case-sensitive: uppercase is a passthrough
@@ -74,17 +73,6 @@ func TestFormatSecretTable(t *testing.T) {
 			checkFn: func(t *testing.T, output string) {
 				if !strings.Contains(output, "File/Cert") {
 					t.Errorf("expected 'File/Cert' label in output, got:\n%s", output)
-				}
-			},
-		},
-		{
-			name: "ssh secret shows SSH Key Pair label",
-			secrets: []Secret{
-				{ID: "s3", Name: "deploy-key", Type: "ssh", CreatedAt: "2024-06-03"},
-			},
-			checkFn: func(t *testing.T, output string) {
-				if !strings.Contains(output, "SSH Key Pair") {
-					t.Errorf("expected 'SSH Key Pair' label in output, got:\n%s", output)
 				}
 			},
 		},

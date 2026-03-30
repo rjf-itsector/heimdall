@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { UserKeyService } from '../services/UserKeyService';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -24,7 +25,7 @@ export const AuthContext = createContext<AuthContextType>({
 
 export const useAuth = () => useContext(AuthContext);
 
-const OIDC_AUTHORITY = import.meta.env.VITE_OIDC_AUTHORITY ?? 'http://localhost:8088/realms/heimdall';
+const OIDC_AUTHORITY = import.meta.env.VITE_OIDC_AUTHORITY ?? `http://${window.location.hostname}:8088/realms/heimdall`;
 const OIDC_CLIENT_ID = import.meta.env.VITE_OIDC_CLIENT_ID ?? 'heimdall-frontend';
 const REDIRECT_URI = import.meta.env.VITE_OIDC_REDIRECT_URI ?? window.location.origin + '/';
 
@@ -66,17 +67,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setDisplayName(claims.name);
     setEmail(claims.email);
 
+    let resolvedUserId: string = claims.sub;
     // Try to get the Heimdall internal user ID from backend
     try {
       const res = await fetch('/api/users/me', { credentials: 'include' as RequestCredentials });
       if (res.ok) {
         const data = await res.json();
-        setUserId((data.id as string) ?? claims.sub);
-      } else {
-        setUserId(claims.sub);
+        resolvedUserId = (data.id as string) ?? claims.sub;
       }
     } catch {
-      setUserId(claims.sub);
+      // Fall through with OIDC subject
+    }
+
+    setUserId(resolvedUserId);
+
+    // Silently ensure the user has a local key pair (generates + registers if missing)
+    try {
+      await UserKeyService.ensureKeyPair(resolvedUserId);
+    } catch {
+      // Non-blocking: key pair generation may fail on first attempt; user can retry later
     }
 
     setIsAuthenticated(true);

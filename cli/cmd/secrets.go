@@ -48,8 +48,7 @@ func secretTypeLabel(t string) string {
 		return "File/Cert"
 	case "json":
 		return "JSON"
-	case "ssh":
-		return "SSH Key Pair"
+
 	default:
 		return t
 	}
