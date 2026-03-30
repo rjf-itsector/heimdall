@@ -5,7 +5,7 @@ import { type ServiceAccountDto, ServiceAccountService, ServiceAccountType } fro
 import { VaultService, VaultRole, type VaultDto } from '../services/VaultService';
 
 export function ServiceAccountListPage() {
-  const { token, userId } = useAuth();
+  const { userId } = useAuth();
   const { vaultId } = useParams<{ vaultId: string }>();
   const [accounts, setAccounts] = useState<ServiceAccountDto[]>([]);
   const [vault, setVault] = useState<VaultDto | null>(null);
@@ -13,10 +13,10 @@ export function ServiceAccountListPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token || !vaultId) return;
+    if (!vaultId) return;
     Promise.all([
-      VaultService.getVault(token, vaultId),
-      ServiceAccountService.listServiceAccounts(vaultId, token),
+      VaultService.getVault(vaultId),
+      ServiceAccountService.listServiceAccounts(vaultId),
     ])
       .then(([v, sa]) => {
         setVault(v);
@@ -24,7 +24,7 @@ export function ServiceAccountListPage() {
       })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [vaultId, token]);
+  }, [vaultId]);
 
   const userRole = vault?.members.find((m) => m.userId === userId)?.role;
   const canManage = userRole === VaultRole.Owner || userRole === VaultRole.Manager;

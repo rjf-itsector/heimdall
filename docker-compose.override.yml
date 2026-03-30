@@ -20,6 +20,7 @@ services:
       OIDC__ClientSecret: dev-secret
       AuditLog__HmacKey: dev-hmac-key-change-in-production-base64==
       SERVER_KEK: dev-kek-change-in-production
+      DataProtection__KeysPath: /dp-keys
     depends_on:
       keycloak:
         condition: service_healthy
@@ -31,6 +32,7 @@ services:
       retries: 5
     volumes:
       - ./backend/src:/repo/src
+      - dataprotection_keys:/dp-keys
     ports:
       - "8080:8080"
     networks:

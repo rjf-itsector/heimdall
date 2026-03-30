@@ -44,7 +44,6 @@ vi.mock('../services/VekCacheService', () => ({
 
 const authValue = {
   isAuthenticated: true,
-  token: 'mock-token',
   userId: 'user-123',
   displayName: 'Test User',
   email: 'test@example.com',
@@ -113,7 +112,7 @@ describe('CreateVaultPage', () => {
     fireEvent.change(screen.getByLabelText(/vault name/i), { target: { value: 'My Vault' } });
     fireEvent.click(screen.getByRole('button', { name: /create/i }));
 
-    await waitFor(() => expect(UserKeyService.ensureKeyPair).toHaveBeenCalledWith('user-123', 'mock-token'));
+    await waitFor(() => expect(UserKeyService.ensureKeyPair).toHaveBeenCalledWith('user-123'));
     expect(CryptoService.generateVek).toHaveBeenCalled();
     expect(CryptoService.wrapVek).toHaveBeenCalled();
     expect(VaultService.createVault).toHaveBeenCalled();

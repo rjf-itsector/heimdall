@@ -107,6 +107,20 @@ Each task is checked off here as it completes. Use this section to resume implem
 - [x] 12.2 Frontend: `ManageKeysModal` — allow key pair regeneration without existing local private key; skip VEK re-wrapping and warn user about lost vault access
 - [x] 12.3 Frontend: `ManageKeysModal` — graceful import: if no local private key or VEK unwrap fails, show confirmation with affected vault count before proceeding with partial re-wrap
 
+### Phase 13 — Sliding Session Management (Encrypted Cookie BFF)
+- [x] 13.1 Backend: `SessionPayload`, `SessionCookieOptions` models in `Authentication/`
+- [x] 13.2 Backend: `SessionProtector` — ASP.NET Data Protection wrapper for encrypting/decrypting session payload
+- [x] 13.3 Backend: `SessionCookieMiddleware` — decrypts cookie, injects Bearer header, handles silent token refresh via Keycloak
+- [x] 13.4 Backend: `AuthController` — `POST /api/auth/callback`, `GET /api/auth/session`, `POST /api/auth/logout`
+- [x] 13.5 Backend: Register Data Protection, HttpClient, middleware, and session config in `Program.cs` + `appsettings.json`
+- [x] 13.6 Keycloak: Configure session lifetimes and refresh token rotation in `realm-export.json`
+- [x] 13.7 Frontend: Rewrite `AuthContext.tsx` — POST code to backend callback, cookie-based session restore, no localStorage tokens
+- [x] 13.8 Frontend: Create `fetchWithAuth` utility — `credentials: 'include'`, centralised 401 redirect
+- [x] 13.9 Frontend: Migrate all service files — remove `token` param, use `fetchWithAuth`
+- [x] 13.10 Frontend: Update all pages/components — remove `token` from `useAuth()` destructuring
+- [x] 13.11 Docker: Add Data Protection key volume mount in `docker-compose.override.yml`
+- [ ] 13.12 Backend + frontend tests for session management flow
+
 ---
 
 ## Development Methodology

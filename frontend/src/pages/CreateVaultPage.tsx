@@ -7,7 +7,7 @@ import { VaultService } from '../services/VaultService';
 import { VekCacheService } from '../services/VekCacheService';
 
 export function CreateVaultPage() {
-  const { token, userId } = useAuth();
+  const { userId } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -20,7 +20,7 @@ export function CreateVaultPage() {
       setError('Name is required');
       return;
     }
-    if (!userId || !token) {
+    if (!userId) {
       setError('Not authenticated');
       return;
     }
@@ -28,7 +28,7 @@ export function CreateVaultPage() {
     setSubmitting(true);
     try {
       // 1. Ensure we have the user's RSA key pair (generates or retrieves from IndexedDB)
-      const { publicKey } = await UserKeyService.ensureKeyPair(userId, token);
+      const { publicKey } = await UserKeyService.ensureKeyPair(userId);
 
       // 2. Generate a new Vault Encryption Key (AES-256-GCM)
       const vek = await CryptoService.generateVek();
@@ -40,7 +40,7 @@ export function CreateVaultPage() {
       const wrappedVekForServer = creatorWvek;
 
       // 5. Create vault with properly wrapped key material
-      const vault = await VaultService.createVault(token, {
+      const vault = await VaultService.createVault({
         name: name.trim(),
         description: description.trim() || undefined,
         wrappedVekForServer,

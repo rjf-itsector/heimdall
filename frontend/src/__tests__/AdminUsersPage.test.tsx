@@ -15,7 +15,7 @@ vi.mock('../services/AdminService', () => ({
 
 const adminWrapper = ({ children }: { children: React.ReactNode }) => (
   <AuthContext.Provider
-    value={{ isAuthenticated: true, token: 'mock-token', isOrgAdmin: true, login: vi.fn(), logout: vi.fn() }}
+    value={{ isAuthenticated: true, isOrgAdmin: true, login: vi.fn(), logout: vi.fn() }}
   >
     <MemoryRouter>{children}</MemoryRouter>
   </AuthContext.Provider>
@@ -23,7 +23,7 @@ const adminWrapper = ({ children }: { children: React.ReactNode }) => (
 
 const nonAdminWrapper = ({ children }: { children: React.ReactNode }) => (
   <AuthContext.Provider
-    value={{ isAuthenticated: true, token: 'mock-token', isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
+      value={{ isAuthenticated: true, isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
   >
     <MemoryRouter>{children}</MemoryRouter>
   </AuthContext.Provider>
@@ -64,7 +64,7 @@ describe('AdminUsersPage', () => {
     const deactivateBtn = screen.getAllByRole('button', { name: /deactivate/i })[0];
     await userEvent.click(deactivateBtn);
 
-    expect(AdminService.updateUserStatus).toHaveBeenCalledWith('mock-token', 'u1', false);
+    expect(AdminService.updateUserStatus).toHaveBeenCalledWith('u1', false);
   });
 
   it('shows Access Denied for non-admin users', () => {

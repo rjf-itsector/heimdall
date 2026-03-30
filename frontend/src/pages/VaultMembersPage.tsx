@@ -21,7 +21,7 @@ function roleBadgeColor(role: VaultRole): string {
 
 export function VaultMembersPage() {
   const { vaultId } = useParams<{ vaultId: string }>();
-  const { token, userId } = useAuth();
+  const { userId } = useAuth();
   const [vault, setVault] = useState<VaultDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,16 +45,16 @@ export function VaultMembersPage() {
   const isManagerOrOwner = currentMember?.role === VaultRole.Owner || currentMember?.role === VaultRole.Manager;
 
   useEffect(() => {
-    if (!token || !vaultId) return;
-    VaultService.getVault(token, vaultId)
+    if (!vaultId) return;
+    VaultService.getVault(vaultId)
       .then(setVault)
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [token, vaultId]);
+  }, [vaultId]);
 
   // Debounced user search
   useEffect(() => {
-    if (!token || inviteSearch.trim().length < 2) {
+    if (inviteSearch.trim().length < 2) {
       setSearchResults([]);
       setShowDropdown(false);
       return;
@@ -62,7 +62,7 @@ export function VaultMembersPage() {
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     searchTimeoutRef.current = setTimeout(async () => {
       try {
-        const results = await UserService.searchUsers(token, inviteSearch.trim());
+        const results = await UserService.searchUsers(inviteSearch.trim());
         // Filter out users already in vault
         const existingIds = new Set(vault?.members.map((m) => m.userId) ?? []);
         setSearchResults(results.filter((u) => !existingIds.has(u.id)));
@@ -72,7 +72,7 @@ export function VaultMembersPage() {
       }
     }, 300);
     return () => { if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current); };
-  }, [token, inviteSearch, vault?.members]);
+  }, [inviteSearch, vault?.members]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -106,23 +106,23 @@ export function VaultMembersPage() {
   }
 
   const refreshVault = async () => {
-    if (!token || !vaultId) return;
-    const updated = await VaultService.getVault(token, vaultId);
+    if (!vaultId) return;
+    const updated = await VaultService.getVault(vaultId);
     setVault(updated);
   };
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetUserId = selectedUser?.id ?? inviteUserId.trim();
-    if (!token || !vaultId || !targetUserId || !userId) return;
+    if (!vaultId || !targetUserId || !userId) return;
     setInviting(true);
     setError(null);
     try {
       // 1. Get invitee's public key
-      const publicKeySpki = await VaultService.getMemberPublicKey(token, vaultId, targetUserId);
+      const publicKeySpki = await VaultService.getMemberPublicKey(vaultId, targetUserId);
 
       // 2. Get my wrapped VEK
-      const myWrappedVek = await VaultService.getMyWrappedVek(token, vaultId);
+      const myWrappedVek = await VaultService.getMyWrappedVek(vaultId);
 
       // 3. Get my private key from IndexedDB
       const privateKey = await KeyStorageService.getPrivateKey(userId);
@@ -145,7 +145,7 @@ export function VaultMembersPage() {
       const wrappedVek = await CryptoService.wrapVek(vek, inviteePublicKey);
 
       // 7. Send invite
-      await VaultService.inviteMember(token, vaultId, {
+      await VaultService.inviteMember(vaultId, {
         userId: targetUserId,
         role: inviteRole,
         wrappedVek,
@@ -164,11 +164,11 @@ export function VaultMembersPage() {
   };
 
   const handleRemove = async (targetUserId: string) => {
-    if (!token || !vaultId) return;
+    if (!vaultId) return;
     setRemovingUserId(targetUserId);
     setError(null);
     try {
-      await VaultService.removeMember(token, vaultId, targetUserId);
+      await VaultService.removeMember(vaultId, targetUserId);
       setConfirmRemoveUserId(null);
       await refreshVault();
     } catch (e: unknown) {
@@ -179,11 +179,11 @@ export function VaultMembersPage() {
   };
 
   const handleRoleChange = async (targetUserId: string, newRole: VaultRole) => {
-    if (!token || !vaultId) return;
+    if (!vaultId) return;
     setSavingRole(true);
     setError(null);
     try {
-      await VaultService.changeMemberRole(token, vaultId, targetUserId, newRole);
+      await VaultService.changeMemberRole(vaultId, targetUserId, newRole);
       setEditingRoleUserId(null);
       await refreshVault();
     } catch (e: unknown) {

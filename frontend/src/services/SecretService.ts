@@ -1,3 +1,5 @@
+import { fetchWithAuth } from './fetchWithAuth';
+
 const BASE_URL = '/api';
 
 export interface SecretSummaryDto {
@@ -25,24 +27,19 @@ export interface SecretVersionDto {
 }
 
 export const SecretService = {
-  async listSecrets(token: string, vaultId: string): Promise<SecretSummaryDto[]> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/secrets`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  async listSecrets(vaultId: string): Promise<SecretSummaryDto[]> {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/secrets`);
     if (!res.ok) throw new Error('Failed to list secrets');
     return res.json() as Promise<SecretSummaryDto[]>;
   },
 
-  async getSecret(token: string, vaultId: string, secretId: string): Promise<SecretDto> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/secrets/${secretId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  async getSecret(vaultId: string, secretId: string): Promise<SecretDto> {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/secrets/${secretId}`);
     if (!res.ok) throw new Error('Failed to get secret');
     return res.json() as Promise<SecretDto>;
   },
 
   async createSecret(
-    token: string,
     vaultId: string,
     data: {
       name: string;
@@ -53,9 +50,9 @@ export const SecretService = {
       metadataJson?: string;
     },
   ): Promise<SecretDto> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/secrets`, {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/secrets`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
     if (!res.ok) throw new Error('Failed to create secret');
@@ -63,36 +60,31 @@ export const SecretService = {
   },
 
   async updateSecret(
-    token: string,
     vaultId: string,
     secretId: string,
     data: { ciphertextBase64: string; ivBase64: string; tagBase64: string; metadataJson?: string },
   ): Promise<SecretDto> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/secrets/${secretId}`, {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/secrets/${secretId}`, {
       method: 'PUT',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
     if (!res.ok) throw new Error('Failed to update secret');
     return res.json() as Promise<SecretDto>;
   },
 
-  async deleteSecret(token: string, vaultId: string, secretId: string): Promise<void> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/secrets/${secretId}`, {
+  async deleteSecret(vaultId: string, secretId: string): Promise<void> {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/secrets/${secretId}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) throw new Error('Failed to delete secret');
   },
 
   async getSecretVersions(
-    token: string,
     vaultId: string,
     secretId: string,
   ): Promise<SecretVersionDto[]> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/secrets/${secretId}/versions`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/secrets/${secretId}/versions`);
     if (!res.ok) throw new Error('Failed to get secret versions');
     return res.json() as Promise<SecretVersionDto[]>;
   },

@@ -32,6 +32,9 @@ services:
       OIDC__ClientSecret: ${OIDC__CLIENTSECRET:?OIDC__CLIENTSECRET is required}
       AuditLog__HmacKey: ${AUDITLOG__HMACKEY:?AUDITLOG__HMACKEY is required}
       SERVER_KEK: ${SERVER_KEK:?SERVER_KEK is required}
+      DataProtection__KeysPath: /dp-keys
+    volumes:
+      - dataprotection_keys:/dp-keys
     depends_on:
       postgres:
         condition: service_healthy
@@ -60,6 +63,7 @@ services:
 
 volumes:
   postgres_data:
+  dataprotection_keys:
 
 networks:
   backend:

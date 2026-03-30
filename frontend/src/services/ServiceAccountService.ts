@@ -1,3 +1,5 @@
+import { fetchWithAuth } from './fetchWithAuth';
+
 const BASE_URL = '/api';
 
 export const ServiceAccountType = {
@@ -21,10 +23,8 @@ export interface ServiceAccountCreatedDto extends ServiceAccountDto {
 }
 
 export const ServiceAccountService = {
-  async listServiceAccounts(vaultId: string, token: string): Promise<ServiceAccountDto[]> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/service-accounts`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  async listServiceAccounts(vaultId: string): Promise<ServiceAccountDto[]> {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/service-accounts`);
     if (!res.ok) throw new Error('Failed to list service accounts');
     return res.json() as Promise<ServiceAccountDto[]>;
   },
@@ -32,21 +32,19 @@ export const ServiceAccountService = {
   async createServiceAccount(
     vaultId: string,
     body: { name: string; description?: string; type: ServiceAccountType },
-    token: string,
   ): Promise<ServiceAccountCreatedDto> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/service-accounts`, {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/service-accounts`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     if (!res.ok) throw new Error('Failed to create service account');
     return res.json() as Promise<ServiceAccountCreatedDto>;
   },
 
-  async revokeServiceAccount(vaultId: string, saId: string, token: string): Promise<void> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/service-accounts/${saId}`, {
+  async revokeServiceAccount(vaultId: string, saId: string): Promise<void> {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/service-accounts/${saId}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) throw new Error('Failed to revoke service account');
   },

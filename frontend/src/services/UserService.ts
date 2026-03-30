@@ -1,3 +1,5 @@
+import { fetchWithAuth } from './fetchWithAuth';
+
 const BASE_URL = '/api';
 
 export interface UserSearchResult {
@@ -7,10 +9,8 @@ export interface UserSearchResult {
 }
 
 export const UserService = {
-  async searchUsers(token: string, query: string): Promise<UserSearchResult[]> {
-    const res = await fetch(`${BASE_URL}/users/search?q=${encodeURIComponent(query)}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  async searchUsers(query: string): Promise<UserSearchResult[]> {
+    const res = await fetchWithAuth(`${BASE_URL}/users/search?q=${encodeURIComponent(query)}`);
     if (!res.ok) throw new Error('Failed to search users');
     return res.json() as Promise<UserSearchResult[]>;
   },

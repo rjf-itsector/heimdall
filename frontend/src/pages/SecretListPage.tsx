@@ -19,7 +19,7 @@ const TYPE_COLORS: Record<number, string> = {
 };
 
 export function SecretListPage() {
-  const { token, userId } = useAuth();
+  const { userId } = useAuth();
   const { vaultId } = useParams<{ vaultId: string }>();
   const navigate = useNavigate();
   const [secrets, setSecrets] = useState<SecretSummaryDto[]>([]);
@@ -28,10 +28,10 @@ export function SecretListPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token || !vaultId) return;
+    if (!vaultId) return;
     Promise.all([
-      VaultService.getVault(token, vaultId),
-      SecretService.listSecrets(token, vaultId),
+      VaultService.getVault(vaultId),
+      SecretService.listSecrets(vaultId),
     ])
       .then(([v, s]) => {
         setVault(v);
@@ -39,7 +39,7 @@ export function SecretListPage() {
       })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [token, vaultId]);
+  }, [vaultId]);
 
   const userRole = vault?.members.find((m) => m.userId === userId)?.role;
   const canWrite = userRole === VaultRole.Owner || userRole === VaultRole.Manager;

@@ -34,7 +34,6 @@ vi.mock('../services/VekCacheService', () => ({
 
 const authValue = {
   isAuthenticated: true,
-  token: 'mock-token',
   userId: 'user-123',
   displayName: 'Test User',
   email: 'test@example.com',

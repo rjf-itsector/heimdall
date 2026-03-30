@@ -37,7 +37,7 @@ const TEST_USER = 'owner-user-id';
 const renderWithRouter = (element: React.ReactNode, initialPath: string, userId: string = TEST_USER) =>
   render(
     <AuthContext.Provider
-      value={{ isAuthenticated: true, token: 'mock-token', userId, isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
+        value={{ isAuthenticated: true, userId, isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
     >
       <MemoryRouter initialEntries={[initialPath]}>
         <Routes>
@@ -159,7 +159,6 @@ describe('VaultMembersPage', () => {
 
     await waitFor(() => {
       expect(VaultService.changeMemberRole).toHaveBeenCalledWith(
-        'mock-token',
         'vault-1',
         'user-2',
         VaultRole.Manager,
@@ -191,7 +190,7 @@ describe('VaultMembersPage', () => {
     fireEvent.click(screen.getByText('Yes'));
 
     await waitFor(() => {
-      expect(VaultService.removeMember).toHaveBeenCalledWith('mock-token', 'vault-1', 'user-2');
+        expect(VaultService.removeMember).toHaveBeenCalledWith('vault-1', 'user-2');
     });
   });
 
@@ -239,11 +238,11 @@ describe('VaultMembersPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /invite/i }));
 
     await waitFor(() => {
-      expect(VaultService.getMemberPublicKey).toHaveBeenCalledWith('mock-token', 'vault-1', 'new-user');
-      expect(VaultService.getMyWrappedVek).toHaveBeenCalledWith('mock-token', 'vault-1');
+        expect(VaultService.getMemberPublicKey).toHaveBeenCalledWith('vault-1', 'new-user');
+        expect(VaultService.getMyWrappedVek).toHaveBeenCalledWith('vault-1');
       expect(CryptoService.unwrapVek).toHaveBeenCalled();
       expect(CryptoService.wrapVek).toHaveBeenCalled();
-      expect(VaultService.inviteMember).toHaveBeenCalledWith('mock-token', 'vault-1', {
+        expect(VaultService.inviteMember).toHaveBeenCalledWith('vault-1', {
         userId: 'new-user',
         role: VaultRole.Reader,
         wrappedVek: 'new-wrapped-vek',

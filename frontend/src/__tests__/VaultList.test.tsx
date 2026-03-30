@@ -13,7 +13,7 @@ vi.mock('../services/VaultService', () => ({
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <AuthContext.Provider
-    value={{ isAuthenticated: true, token: 'mock-token', isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
+    value={{ isAuthenticated: true, isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
   >
     <MemoryRouter>{children}</MemoryRouter>
   </AuthContext.Provider>

@@ -1,3 +1,5 @@
+import { fetchWithAuth } from './fetchWithAuth';
+
 export const VaultRole = {
   Owner: 1,
   Manager: 2,
@@ -25,24 +27,19 @@ export interface VaultDto {
 const BASE_URL = '/api';
 
 export const VaultService = {
-  async listVaults(token: string): Promise<VaultDto[]> {
-    const res = await fetch(`${BASE_URL}/vaults`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  async listVaults(): Promise<VaultDto[]> {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults`);
     if (!res.ok) throw new Error('Failed to list vaults');
     return res.json() as Promise<VaultDto[]>;
   },
 
-  async getVault(token: string, id: string): Promise<VaultDto> {
-    const res = await fetch(`${BASE_URL}/vaults/${id}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  async getVault(id: string): Promise<VaultDto> {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${id}`);
     if (!res.ok) throw new Error('Failed to get vault');
     return res.json() as Promise<VaultDto>;
   },
 
   async createVault(
-    token: string,
     data: {
       name: string;
       description?: string;
@@ -50,9 +47,9 @@ export const VaultService = {
       membersWvek: { userId: string; wrappedVek: string }[];
     },
   ): Promise<VaultDto> {
-    const res = await fetch(`${BASE_URL}/vaults`, {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
     if (!res.ok) throw new Error('Failed to create vault');
@@ -60,58 +57,50 @@ export const VaultService = {
   },
 
   async inviteMember(
-    token: string,
     vaultId: string,
     data: { userId: string; role: VaultRole; wrappedVek: string },
   ): Promise<VaultMemberDto> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/members`, {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/members`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
     if (!res.ok) throw new Error('Failed to invite member');
     return res.json() as Promise<VaultMemberDto>;
   },
 
-  async removeMember(token: string, vaultId: string, userId: string): Promise<void> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/members/${userId}`, {
+  async removeMember(vaultId: string, userId: string): Promise<void> {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/members/${userId}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) throw new Error('Failed to remove member');
   },
 
   async changeMemberRole(
-    token: string,
     vaultId: string,
     userId: string,
     newRole: VaultRole,
   ): Promise<void> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/members/${userId}`, {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/members/${userId}`, {
       method: 'PUT',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ newRole }),
     });
     if (!res.ok) throw new Error('Failed to change member role');
   },
 
   async getMemberPublicKey(
-    token: string,
     vaultId: string,
     userId: string,
   ): Promise<string> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/members/${userId}/public-key`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/members/${userId}/public-key`);
     if (!res.ok) throw new Error('Failed to get member public key');
     const data = (await res.json()) as { publicKeySpki: string };
     return data.publicKeySpki;
   },
 
-  async getMyWrappedVek(token: string, vaultId: string): Promise<string> {
-    const res = await fetch(`${BASE_URL}/vaults/${vaultId}/members/my-key`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  async getMyWrappedVek(vaultId: string): Promise<string> {
+    const res = await fetchWithAuth(`${BASE_URL}/vaults/${vaultId}/members/my-key`);
     if (!res.ok) throw new Error('Failed to get wrapped VEK');
     const data = (await res.json()) as { wrappedVekBase64: string };
     return data.wrappedVekBase64;

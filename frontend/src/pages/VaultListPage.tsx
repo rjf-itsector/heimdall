@@ -1,22 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { VaultService, type VaultDto } from '../services/VaultService';
 
 export function VaultListPage() {
-  const { token } = useAuth();
   const navigate = useNavigate();
   const [vaults, setVaults] = useState<VaultDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token) return;
-    VaultService.listVaults(token)
+    VaultService.listVaults()
       .then(setVaults)
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [token]);
+  }, []);
 
   if (loading) {
     return (

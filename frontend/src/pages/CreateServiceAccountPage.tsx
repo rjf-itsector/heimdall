@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { ServiceAccountService, ServiceAccountType } from '../services/ServiceAccountService';
 
 function ApiKeyRevealModal({ apiKey, onClose }: { apiKey: string; onClose: () => void }) {
@@ -50,7 +49,6 @@ function ApiKeyRevealModal({ apiKey, onClose }: { apiKey: string; onClose: () =>
 
 export function CreateServiceAccountPage() {
   const { vaultId } = useParams<{ vaultId: string }>();
-  const { token } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -65,7 +63,7 @@ export function CreateServiceAccountPage() {
       setError('Name is required');
       return;
     }
-    if (!token || !vaultId) return;
+    if (!vaultId) return;
 
     setError('');
     setSubmitting(true);
@@ -73,7 +71,6 @@ export function CreateServiceAccountPage() {
       const result = await ServiceAccountService.createServiceAccount(
         vaultId,
         { name, description: description || undefined, type },
-        token,
       );
       setCreatedApiKey(result.apiKey);
     } catch {

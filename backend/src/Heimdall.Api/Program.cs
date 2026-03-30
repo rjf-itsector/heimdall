@@ -3,6 +3,7 @@ using Heimdall.Api.Authentication;
 using Heimdall.Api.Extensions;
 using Heimdall.Api.Services;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using Heimdall.Application.Commands.Admin;
 using Heimdall.Application.Commands.Secrets;
 using Heimdall.Application.Commands.ServiceAccounts;
@@ -93,6 +94,15 @@ try
     builder.Services.AddHeimdallAuthentication(builder.Configuration, builder.Environment);
     builder.Services.AddScoped<IClaimsTransformation, OidcClaimsTransformation>();
 
+    // --- Session cookie BFF ---
+    builder.Services.Configure<SessionCookieOptions>(builder.Configuration.GetSection(SessionCookieOptions.SectionName));
+    var dpKeysPath = builder.Configuration["DataProtection:KeysPath"] ?? Path.Combine(Path.GetTempPath(), "heimdall-dp-keys");
+    builder.Services.AddDataProtection()
+        .PersistKeysToFileSystem(new DirectoryInfo(dpKeysPath))
+        .SetApplicationName("Heimdall");
+    builder.Services.AddScoped<SessionProtector>();
+    builder.Services.AddHttpClient("keycloak");
+
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
     builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -167,6 +177,7 @@ try
     });
 
     app.UseRateLimiter();
+    app.UseMiddleware<SessionCookieMiddleware>();
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapControllers();

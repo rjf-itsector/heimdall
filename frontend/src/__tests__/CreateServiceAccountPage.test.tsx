@@ -14,7 +14,7 @@ vi.mock('../services/ServiceAccountService', () => ({
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <AuthContext.Provider
-    value={{ isAuthenticated: true, token: 'mock-token', isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
+    value={{ isAuthenticated: true, isOrgAdmin: false, login: vi.fn(), logout: vi.fn() }}
   >
     <MemoryRouter initialEntries={['/vaults/vault-1/service-accounts/new']}>
       <Routes>

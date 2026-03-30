@@ -50,6 +50,7 @@
 | FR-08 | **Service accounts** — two types: (a) **Key-pair SA** (zero-knowledge): possesses its own RSA key pair; receives a per-vault WVEK; decrypts secrets client-side in CI/CD pipelines. (b) **Static API key SA** (server-assisted): server decrypts using a Server Key-Encryption Key (KEK) held only in environment config and returns plaintext over TLS. All SA operations are audited. |
 | FR-09 | **Integration API** — a machine-readable REST API (`/api/v1/`) for CI/CD integration, supporting both SA authentication types. Includes per-IP and per-client-id rate limiting. |
 | FR-10 | **Authentication** — users authenticate via a pluggable OIDC provider configured in `appsettings.json` / environment variables. First login triggers the key-generation wizard. |
+| FR-15 | **Sliding session management** — the backend acts as a BFF (Backend-for-Frontend) for the SPA login flow. The frontend initiates OIDC Authorization Code + PKCE but sends the authorization code to the backend (`POST /api/auth/callback`), which exchanges it with the OIDC provider and encrypts both access and refresh tokens into an HTTP-only, Secure, SameSite=Strict cookie using ASP.NET Data Protection. On each API request the `SessionCookieMiddleware` decrypts the cookie and injects the Bearer token into the request pipeline. When the access token expires, the middleware silently refreshes it using the refresh token, updates the cookie, and continues the request — providing a transparent sliding session. Session idle timeout is 30 minutes; absolute session maximum is 8 hours. No tokens are ever exposed to client-side JavaScript. The CLI is not affected — it manages its own tokens locally. |
 | FR-11 | **Audit log** — an append-only, HMAC-chained audit log records every secret read/write, member change, and role change. Managers and Owners can view the vault-scoped log. Org Admins can view the organisation-wide log. |
 | FR-12 | **Admin panel** — users with the Org Admin role can manage all vaults and users in their organisation, view all audit logs, and deactivate users. |
 | FR-13 | **CLI client** — a standalone Go binary (`heimdall`) that wraps the Integration API. Supports OAuth device-code flow login, RSA key pair generation stored locally, and all secret CRUD operations. |
@@ -79,7 +80,7 @@
 |----|-------------|
 | NFR-01 | **Security** — OWASP Top 10 mitigations applied throughout. Secrets are never logged. JWT validated with RS256. TLS enforced everywhere in production. |
 | NFR-02 | **Performance** — secret read API P95 latency < 200 ms excluding client-side decryption. |
-| NFR-03 | **Scalability** — stateless API; can be horizontally scaled behind a load balancer. No session state on the server. |
+| NFR-03 | **Scalability** — stateless API; can be horizontally scaled behind a load balancer. Session state is encrypted into HTTP-only cookies (no server-side session store); Data Protection key ring must be shared across replicas. |
 | NFR-04 | **Auditability** — every state-changing API operation is logged before the response is returned. Audit entries are immutable (HMAC chain). |
 | NFR-05 | **Portability** — the full stack is runnable with `docker compose up` in a single command (including OIDC provider in dev mode). |
 | NFR-06 | **Testability** — all production code is written test-first (TDD, Red → Green → Refactor). Minimum 80% unit test coverage across backend and CLI. |
@@ -423,16 +424,16 @@ CREATE INDEX idx_service_accounts_client_id     ON service_accounts(client_id) W
 
 ## 7. REST API Design
 
-All endpoints (except `/api/v1/`) require JWT Bearer authentication.  
+All endpoints (except `/api/v1/` and `/api/auth/*`) require an authenticated session (HTTP-only session cookie) or API key.  
 `/api/v1/` accepts either JWT (client credentials grant) or `Authorization: ApiKey <key>`.
 
 ### 7.1 Auth & Users
 
 | Method | Path | Description | Min Role |
 |--------|------|-------------|----------|
-| POST | `/api/auth/callback` | OIDC authorization code exchange; returns JWT | — |
-| POST | `/api/auth/refresh` | Refresh access token | Authenticated |
-| GET | `/api/auth/me` | Current user profile | Authenticated |
+| POST | `/api/auth/callback` | OIDC authorization code exchange; sets encrypted session cookie; returns user claims JSON | — |
+| GET | `/api/auth/session` | Returns current session user claims or 401 if session expired | — |
+| POST | `/api/auth/logout` | Clears session cookie; optionally revokes Keycloak session | — |
 | POST | `/api/users/me/keys` | Register public key (SPKI base64) | Authenticated |
 | GET | `/api/users/me/keys` | List my active public keys | Authenticated |
 | DELETE | `/api/users/me/keys/{keyId}` | Revoke a public key | Authenticated |
@@ -672,7 +673,7 @@ Internet → Nginx (TLS termination, HSTS, CSP)
 | A02 Cryptographic Failures | RSA-4096-OAEP + AES-256-GCM; BCrypt for hashed secrets; JWT RS256; no secrets ever logged |
 | A03 Injection | FluentValidation on all inputs; parameterised EF Core queries only; no raw SQL |
 | A05 Security Misconfiguration | Strict CORS configuration; security headers (CSP, HSTS, X-Frame-Options, X-Content-Type-Options); no stack traces in production error responses |
-| A07 Auth Failures | OIDC for all users; JWT expiry enforced; refresh token rotation; API keys are hashed (BCrypt) |
+| A07 Auth Failures | OIDC for all users; JWT expiry enforced; refresh token rotation; API keys are hashed (BCrypt); tokens encrypted in HTTP-only cookies (never exposed to JS); sliding session with idle timeout (30 min) and max lifetime (8 h) |
 | A08 Software Integrity | Docker image pinning; dependency audit in CI |
 | A09 Logging Failures | Structured Serilog logging; secret values never logged; audit log for all state changes |
 | A10 SSRF | No user-controlled URL fetching in backend |

@@ -3,22 +3,21 @@ import { useAuth } from '../../context/AuthContext';
 import { AdminService, type AdminVaultDto } from '../../services/AdminService';
 
 export function AdminVaultsPage() {
-  const { isOrgAdmin, token } = useAuth();
+  const { isOrgAdmin } = useAuth();
   const [vaults, setVaults] = useState<AdminVaultDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOrgAdmin || !token) return;
+    if (!isOrgAdmin) return;
     setLoading(true);
-    AdminService.listAllVaults(token)
+    AdminService.listAllVaults()
       .then(setVaults)
       .finally(() => setLoading(false));
-  }, [isOrgAdmin, token]);
+  }, [isOrgAdmin]);
 
   const handleDelete = async (vaultId: string) => {
-    if (!token) return;
-    await AdminService.deleteVault(token, vaultId);
+    await AdminService.deleteVault(vaultId);
     setVaults((prev) => prev.filter((v) => v.id !== vaultId));
     setConfirmDeleteId(null);
   };

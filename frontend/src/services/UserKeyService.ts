@@ -1,3 +1,4 @@
+import { fetchWithAuth } from './fetchWithAuth';
 import { CryptoService } from './CryptoService';
 import { KeyStorageService } from './KeyStorageService';
 import { VekCacheService } from './VekCacheService';
@@ -12,7 +13,6 @@ export interface WrappedVekEntry {
 export const UserKeyService = {
   async ensureKeyPair(
     userId: string,
-    token: string,
   ): Promise<{ publicKey: CryptoKey; privateKey: CryptoKey }> {
     const existingPublic = await KeyStorageService.getPublicKey(userId);
     const existingPrivate = await KeyStorageService.getPrivateKey(userId);
@@ -25,11 +25,10 @@ export const UserKeyService = {
 
     await KeyStorageService.storeKeyPair(userId, publicKey, privateKey);
 
-    const res = await fetch(`${BASE_URL}/users/me/keys`, {
+    const res = await fetchWithAuth(`${BASE_URL}/users/me/keys`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         keySpki: publicKeySpki,
@@ -44,25 +43,21 @@ export const UserKeyService = {
     return { publicKey, privateKey };
   },
 
-  async getAllWrappedVeks(token: string): Promise<WrappedVekEntry[]> {
-    const res = await fetch(`${BASE_URL}/users/me/keys/wrapped-veks`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  async getAllWrappedVeks(): Promise<WrappedVekEntry[]> {
+    const res = await fetchWithAuth(`${BASE_URL}/users/me/keys/wrapped-veks`);
     if (!res.ok) throw new Error('Failed to get wrapped VEKs');
     return res.json() as Promise<WrappedVekEntry[]>;
   },
 
   async rotateKey(
-    token: string,
     keySpki: string,
     algorithm: string,
     reWrappedVeks: { vaultId: string; wrappedVek: string }[],
   ): Promise<void> {
-    const res = await fetch(`${BASE_URL}/users/me/keys/rotate`, {
+    const res = await fetchWithAuth(`${BASE_URL}/users/me/keys/rotate`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ keySpki, algorithm, reWrappedVeks }),
     });
@@ -70,7 +65,6 @@ export const UserKeyService = {
   },
 
   async reWrapAllVeks(
-    token: string,
     userId: string,
     oldPrivateKey: CryptoKey,
     newPublicKey: CryptoKey,
@@ -78,7 +72,7 @@ export const UserKeyService = {
     newPrivateKey: CryptoKey,
   ): Promise<void> {
     // 1. Fetch all wrapped VEKs for this user
-    const wrappedVeks = await this.getAllWrappedVeks(token);
+    const wrappedVeks = await this.getAllWrappedVeks();
 
     // 2. Unwrap each with old private key, re-wrap with new public key
     const reWrapped: { vaultId: string; wrappedVek: string }[] = [];
@@ -89,7 +83,7 @@ export const UserKeyService = {
     }
 
     // 3. Send rotation request to backend (atomic: new key + all re-wrapped VEKs)
-    await this.rotateKey(token, newPublicKeySpki, 'RSA-4096-OAEP', reWrapped);
+    await this.rotateKey(newPublicKeySpki, 'RSA-4096-OAEP', reWrapped);
 
     // 4. Update local key storage
     await KeyStorageService.storeKeyPair(userId, newPublicKey, newPrivateKey);

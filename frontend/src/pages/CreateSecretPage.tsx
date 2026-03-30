@@ -1,6 +1,5 @@
 import { useState, useRef } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { SecretService } from '../services/SecretService';
 import { CryptoService } from '../services/CryptoService';
 import { VekCacheService } from '../services/VekCacheService';
@@ -25,7 +24,6 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
 }
 
 export function CreateSecretPage() {
-  const { token } = useAuth();
   const { vaultId } = useParams<{ vaultId: string }>();
   const navigate = useNavigate();
 
@@ -123,7 +121,7 @@ export function CreateSecretPage() {
       }
     }
 
-    if (!token || !vaultId) return;
+    if (!vaultId) return;
 
     setSubmitting(true);
     try {
@@ -144,7 +142,7 @@ export function CreateSecretPage() {
         plaintext,
         vekB64,
       );
-      const created = await SecretService.createSecret(token, vaultId, {
+      const created = await SecretService.createSecret(vaultId, {
         name,
         secretType,
         ciphertextBase64,

@@ -23,7 +23,7 @@ interface ManageKeysModalProps {
 }
 
 export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
-  const { token, userId } = useAuth();
+  const { userId } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab>('export');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
   };
 
   const handleImport = async () => {
-    if (!userId || !token) return;
+    if (!userId) return;
     resetMessages();
     setLoading(true);
     try {
@@ -98,7 +98,7 @@ export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
       const oldPrivateKey = await KeyStorageService.getPrivateKey(userId);
 
       // Fetch all wrapped VEKs
-      const allVeks = await UserKeyService.getAllWrappedVeks(token);
+      const allVeks = await UserKeyService.getAllWrappedVeks();
 
       if (!oldPrivateKey) {
         // No old key at all — ask for confirmation
@@ -118,7 +118,7 @@ export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
           return;
         }
         // No veks, no old key — just proceed
-        await finalizeImport(publicKeySpki, publicKey, privateKey, [], allVeks, userId, token);
+        await finalizeImport(publicKeySpki, publicKey, privateKey, [], allVeks, userId);
         return;
       }
 
@@ -154,7 +154,7 @@ export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
       }
 
       // All VEKs re-wrapped successfully — proceed immediately
-      await finalizeImport(publicKeySpki, publicKey, privateKey, reWrapped, allVeks, userId, token);
+      await finalizeImport(publicKeySpki, publicKey, privateKey, reWrapped, allVeks, userId);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Import failed.');
       setLoading(false);
@@ -168,10 +168,9 @@ export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
     reWrapped: { vaultId: string; wrappedVek: string }[],
     allVeks: WrappedVekEntry[],
     uid: string,
-    tok: string,
   ) => {
     try {
-      await UserKeyService.rotateKey(tok, publicKeySpki, 'RSA-4096-OAEP', reWrapped);
+      await UserKeyService.rotateKey(publicKeySpki, 'RSA-4096-OAEP', reWrapped);
       await KeyStorageService.storeKeyPair(uid, publicKey, privateKey);
 
       // Clear cached VEKs
@@ -198,7 +197,7 @@ export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
   };
 
   const confirmImport = async () => {
-    if (!pendingImport || !userId || !token) return;
+    if (!pendingImport || !userId) return;
     setLoading(true);
     setError(null);
     await finalizeImport(
@@ -208,7 +207,6 @@ export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
       pendingImport.reWrapped,
       pendingImport.allVeks,
       userId,
-      token,
     );
   };
 
@@ -217,7 +215,7 @@ export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
   };
 
   const handleRegenerate = async () => {
-    if (!userId || !token) return;
+    if (!userId) return;
     resetMessages();
     setLoading(true);
     try {
@@ -229,7 +227,6 @@ export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
       if (oldPrivateKey) {
         // Re-wrap all VEKs with the new key pair
         await UserKeyService.reWrapAllVeks(
-          token,
           userId,
           oldPrivateKey,
           publicKey,
@@ -239,7 +236,7 @@ export function ManageKeysModal({ open, onClose }: ManageKeysModalProps) {
         setSuccess('New key pair generated and all vault keys re-wrapped successfully.');
       } else {
         // No old key — register new key without re-wrapping
-        await UserKeyService.rotateKey(token, publicKeySpki, 'RSA-4096-OAEP', []);
+        await UserKeyService.rotateKey(publicKeySpki, 'RSA-4096-OAEP', []);
         await KeyStorageService.storeKeyPair(userId, publicKey, privateKey);
         setSuccess(
           'New key pair generated. Warning: no previous private key was found locally, ' +

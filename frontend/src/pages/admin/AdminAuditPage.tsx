@@ -5,7 +5,7 @@ import { AdminService, type AuditLogEntryDto } from '../../services/AdminService
 const PAGE_SIZE = 50;
 
 export function AdminAuditPage() {
-  const { isOrgAdmin, token } = useAuth();
+  const { isOrgAdmin } = useAuth();
   const [entries, setEntries] = useState<AuditLogEntryDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [skip, setSkip] = useState(0);
@@ -13,15 +13,15 @@ export function AdminAuditPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!isOrgAdmin || !token) return;
+    if (!isOrgAdmin) return;
     setLoading(true);
-    AdminService.getAuditLog(token, { eventType: eventType || undefined, skip, take: PAGE_SIZE })
+    AdminService.getAuditLog({ eventType: eventType || undefined, skip, take: PAGE_SIZE })
       .then((result) => {
         setEntries(result.items);
         setTotalCount(result.totalCount);
       })
       .finally(() => setLoading(false));
-  }, [isOrgAdmin, token, skip, eventType]);
+  }, [isOrgAdmin, skip, eventType]);
 
   if (!isOrgAdmin) {
     return (
