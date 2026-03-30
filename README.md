@@ -1,5 +1,7 @@
 # Heimdall — Distributed Secrets Manager
 
+![](./assets/heimdall-splash-final.png)
+
 Heimdall is a multi-tenant, **zero-knowledge** distributed secrets manager. Using envelope encryption (RSA-4096-OAEP + AES-256-GCM) the server _never_ holds plaintext vault keys — all cryptographic operations run in the browser via the WebCrypto API or in the CLI via Go's standard crypto library. Organisations get isolated vaults with per-vault RBAC (Owner / Manager / Reader), full immutable version history, a tamper-evident HMAC-chained audit log, and both human and machine (service-account) access paths.
 
 Service accounts support two modes: _key-pair_ (zero-knowledge — identical to the user flow, suitable for CI/CD pipelines) and _static API key_ (server-assisted decryption for simple integrations). A standalone CLI wraps the Integration API for terminal and shell-script use.
